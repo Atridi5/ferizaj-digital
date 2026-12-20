@@ -35,6 +35,11 @@ export function StreetView({ lat, lng, onPick, active = true }: { lat: number; l
         const hd = (Math.atan2(y, x) / t + 360) % 360;
         pano.current.setPov({ heading: hd || 0, pitch: -12 });
         pano.current.setVisible(true); setState('ok');
+        /* Pa Billing te Google Cloud, Google e errëson pamjen ("For development purposes only"): atëherë kalo te pamja bazë. */
+        [1500, 4000].forEach(ms => setTimeout(() => {
+          const b = box.current; if (!b || dead) return;
+          if (b.querySelector('.dismissButton') || /development purposes|qëllime zhvillimi/i.test(b.textContent || '')) { (window as any).gm_authFailure?.(); }
+        }, ms));
       }).catch(() => { if (!dead) setState('none'); });
     }).catch(() => { if (!dead) setState('basic'); });
     return () => { dead = true; };
