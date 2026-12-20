@@ -3,7 +3,16 @@ import { CONFIG } from './config';
 type ML = typeof import('maplibre-gl');
 let mlP: Promise<ML> | null = null;
 /** MapLibre ngarkohet vetëm kur duhet një hartë (faqja hapet më shpejt). */
-export const loadML = () => mlP || (mlP = Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]).then(([m]) => (m as any).default || m));
+export const loadML = () => mlP || (mlP = Promise.all([
+  import('maplibre-gl'),
+  import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'),
+  import('maplibre-gl/dist/maplibre-gl.css'),
+]).then(([m, w]) => {
+  const ml: any = (m as any).default?.Map ? (m as any).default : m;
+  /* Vite nuk e kopjon vetë worker-in e MapLibre 6, prandaj i japim adresën e tij. */
+  try { (ml.setWorkerUrl || (m as any).setWorkerUrl)?.((w as any).default); } catch { /* */ }
+  return ml as ML;
+}));
 
 const LOC: Record<string, string> = {
   'NavigationControl.ZoomIn': 'Zmadho', 'NavigationControl.ZoomOut': 'Zvogëlo', 'NavigationControl.ResetBearing': 'Kthe veriun lart',

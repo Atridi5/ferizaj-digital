@@ -459,3 +459,4 @@ html.live .demo-only{display:none!important}
 .loadrow{display:grid;place-items:center;padding:40px;color:var(--mut)}
 .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .an .cbtn,.ec .cbtn{margin-top:8px}
+.mapc.maplibregl-map,.mapc{position:absolute!important;inset:0}
