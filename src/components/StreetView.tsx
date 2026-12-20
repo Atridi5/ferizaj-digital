@@ -11,7 +11,7 @@ export function StreetView({ lat, lng, onPick, active = true }: { lat: number; l
   const box = useRef<HTMLDivElement>(null);
   const pano = useRef<any>(null), svc = useRef<any>(null);
   const [state, setState] = useState<'load' | 'ok' | 'none' | 'err' | 'basic'>(CONFIG.googleKey && !gmFailed ? 'load' : 'basic');
-  useEffect(() => { const f = () => setState('basic'); addEventListener('fd:gmfail', f); return () => removeEventListener('fd:gmfail', f); }, []);
+  useEffect(() => { const f = () => { try { pano.current?.setVisible(false); } catch { /* */ } pano.current = null; setState('basic'); }; addEventListener('fd:gmfail', f); return () => removeEventListener('fd:gmfail', f); }, []);
   const [xy, setXy] = useState('');
 
   useEffect(() => {
@@ -56,8 +56,8 @@ export function StreetView({ lat, lng, onPick, active = true }: { lat: number; l
     if (inFrame) return <div className="pfb gridbg"><b>Street View shfaqet në faqen online</b><p>Në parapamjen e Claude, Google Street View është i bllokuar.</p></div>;
     return (
       <>
-        <div className="svc"><iframe title="Street View" src={svEmbedURL(lat, lng)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div>
-        {onPick && <div className="svbar glass"><span>Pamje bazë te pini. Pini vendoset brenda Street View kur shtohet çelësi i Google Maps.</span></div>}
+        <div key="basic" className="svc"><iframe title="Street View" src={svEmbedURL(lat, lng)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div>
+        {onPick && <div className="svbar glass"><span>Pamje e vendit ku është pini. Pinin e lëviz te «Harta 3D».</span></div>}
       </>
     );
   }

@@ -236,6 +236,7 @@ export const EN: Record<string, string> = {
   'Pini qëndron në mes: lëviz hartën derisa të jetë te problemi, pastaj «Konfirmo vendin».': 'The pin stays in the middle: move the map until it’s on the problem, then “Confirm location”.',
   'Imazhe satelitore, ndërtesat në 3D dhe raportimet e qytetarëve. Prek një pin për ta parë raportimin, ose shtyp «Raporto këtu» për të lajmëruar një problem.': 'Satellite imagery, 3D buildings and citizens’ reports. Tap a pin to see a report, or tap “Report here” to report a problem.',
   'Vendi i zgjedhur': 'Selected place',
+  'Pamje e vendit ku është pini. Pinin e lëviz te «Harta 3D».': 'View of the pinned place. Move the pin on the “3D map” tab.',
   // gabime të përgjithshme
   'Të dhënat nuk u ngarkuan. Kontrollo internetin dhe rifresko faqen.': 'The data did not load. Check your connection and refresh the page.', 'Kopjo': 'Copy', 'Anulo': 'Cancel', 'Ndrysho': 'Edit', 'Ruaj ': 'Save',
 };
