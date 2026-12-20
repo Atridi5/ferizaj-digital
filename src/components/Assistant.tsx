@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { Icon } from './Icon';
 import { store } from '../lib/util';
 import { getLang } from '../lib/i18n';
+import { CONFIG } from '../lib/config';
 
 interface M { role: 'user' | 'assistant'; text: string }
 const SUG = ['Si ta lajmëroj një gropë në rrugë?', 'Çfarë ngjarjesh ka këtë javë?', 'Si nxirret certifikata e lindjes?', 'Si shtoj shokë dhe shkruaj mesazhe?', 'A ka ndërprerje uji sot?', 'Numrat e emergjencës'];
@@ -35,16 +36,32 @@ export function Assistant() {
     const t = (q ?? txt).trim(); if (!t || busy) return;
     const next = [...msgs, { role: 'user' as const, text: t.slice(0, 1500) }];
     setMsgs(next); setTxt(''); setBusy(true);
+    const payload = { messages: next.slice(-12), page: location.hash.slice(1) || 'ballina', lang: getLang() };
+    const put = (text: string) => setMsgs(m => (m[m.length - 1]?.role === 'assistant' && m.length > next.length ? [...m.slice(0, -1), { role: 'assistant', text }] : [...m, { role: 'assistant', text }]));
+    /* Përgjigja vjen fjalë pas fjale (streaming), që të shfaqet menjëherë. */
+    const streamed = async () => {
+      const r = await fetch(`${CONFIG.supabaseUrl}/functions/v1/asistenti`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: CONFIG.supabaseKey, Authorization: `Bearer ${CONFIG.supabaseKey}` },
+        body: JSON.stringify({ ...payload, stream: true }),
+      });
+      if (r.status === 429) { const er: any = new Error('rate'); er.context = { status: 429 }; throw er; }
+      if (!r.ok || !r.body) throw new Error('http ' + r.status);
+      const rd = r.body.getReader(), dec = new TextDecoder(); let acc = '';
+      for (;;) { const { value, done } = await rd.read(); if (done) break; acc += dec.decode(value, { stream: true }); if (acc.trim()) put(acc); }
+      if (!acc.trim()) throw new Error('empty');
+    };
     try {
-      const ask = () => supabase.functions.invoke('asistenti', { body: { messages: next.slice(-12), page: location.hash.slice(1) || 'ballina', lang: getLang() } });
-      let { data, error } = await ask();
-      /* nëse shërbimi i AI-së është i zënë për një moment, provo vetë edhe një herë */
-      if ((error || !data?.text) && (error as any)?.context?.status !== 429) { await new Promise(r => setTimeout(r, 1500)); ({ data, error } = await ask()); }
-      if (error || !data?.text) throw error || new Error('empty');
-      setMsgs(m => [...m, { role: 'assistant', text: data.text }]);
+      try { await streamed(); }
+      catch (e: any) {
+        if (e?.context?.status === 429) throw e;
+        const { data, error } = await supabase.functions.invoke('asistenti', { body: payload });
+        if (error || !data?.text) throw error || new Error('empty');
+        put(data.text);
+      }
     } catch (e: any) {
       const st = e?.context?.status;
-      setMsgs(m => [...m, { role: 'assistant', text: st === 429 ? 'Ke bërë shumë pyetje për pak kohë. Provo përsëri pas disa minutash.' : 'Asistenti nuk u përgjigj tani. Provo përsëri pas pak, ose shiko faqen [Shërbime](#sherbime).' }]);
+      put(st === 429 ? 'Ke bërë shumë pyetje për pak kohë. Provo përsëri pas disa minutash.' : 'Asistenti nuk u përgjigj tani. Provo përsëri pas pak, ose shiko faqen [Shërbime](#sherbime).');
     } finally { setBusy(false); }
   }
 
@@ -63,7 +80,7 @@ export function Assistant() {
           <div className="aisug">{SUG.map(s => <button key={s} className="chip" type="button" onClick={() => send(s)}>{s}</button>)}</div>
         </>}
         {msgs.map((m, i) => m.role === 'user' ? <div key={i} className="aim u">{m.text}</div> : <div key={i} className="aim a" dangerouslySetInnerHTML={{ __html: md(m.text) }} />)}
-        {busy && <div className="aim a"><span className="aitype" aria-label="Duke shkruar"><i /><i /><i /></span></div>}
+        {busy && msgs[msgs.length - 1]?.role !== 'assistant' && <div className="aim a"><span className="aitype" aria-label="Duke shkruar"><i /><i /><i /></span></div>}
       </div>
       <form className="aif" onSubmit={e => { e.preventDefault(); send(); }}>
         <label className="sr" htmlFor="aitxt">Pyetja jote</label>

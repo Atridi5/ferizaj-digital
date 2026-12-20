@@ -1,7 +1,10 @@
 import { CONFIG } from './config';
 
-declare global { interface Window { google?: any; __fdgm?: () => void } }
+declare global { interface Window { google?: any; __fdgm?: () => void; gm_authFailure?: () => void } }
 let gmP: Promise<any> | null = null;
+/** Nëse çelësi refuzohet nga Google (i pavlefshëm ose i kufizuar), kalojmë te Street View bazë. */
+export let gmFailed = false;
+window.gm_authFailure = () => { gmFailed = true; dispatchEvent(new Event('fd:gmfail')); };
 /** Ngarkon Google Maps JavaScript API (vetëm kur ka çelës). */
 export const loadGM = () => gmP || (gmP = new Promise<void>((ok, no) => {
   if (!CONFIG.googleKey) return no(new Error('nokey'));

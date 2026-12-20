@@ -1,7 +1,7 @@
 // Asistenti i Ferizaj Digital: Gemini + të dhënat e faqes.
-// Çelësi: Supabase → Edge Functions → Secrets → GEMINI_API_KEY (opsional: GEMINI_MODEL).
+// Çelësi: Supabase → Edge Functions → Secrets → GEMINI_API_KEY (opsional: GEMINI_MODEL për ta vendosur një model të parin).
 const KEY = Deno.env.get('GEMINI_API_KEY') ?? '';
-const MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest';
+const MODEL = Deno.env.get('GEMINI_MODEL') ?? '';
 const SB = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 
@@ -77,8 +77,13 @@ SHËRBIME DHE INFORMATA TË PËRGJITHSHME
 - Ankesa për ujë/rrymë/mbeturina në shtëpi: drejtpërdrejt te kompania që ofron shërbimin; për hapësira publike: [Lajmëro problem](#lajmero).
 - Ferizaji është qytet dhe komunë në jug të Kosovës, në rrugën Prishtinë–Shkup, i njohur për stacionin hekurudhor (qyteti u zhvillua rreth hekurudhës në fund të shek. XIX), Xhaminë e Madhe dhe Kishën Ortodokse pranë njëra-tjetrës në qendër, dhe Parkun e qytetit. Mos shpik të dhëna të tjera historike ose statistikore.`;
 
+let LIVE = { t: 0, v: '' };
 async function live() {
   if (!SB || !ANON) return '';
+  if (Date.now() - LIVE.t < 60_000 && LIVE.v) return LIVE.v;
+  const v = await liveFetch(); if (v) LIVE = { t: Date.now(), v }; return v;
+}
+async function liveFetch() {
   const h = { apikey: ANON, Authorization: `Bearer ${ANON}` };
   const today = new Date().toISOString().slice(0, 10);
   const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
@@ -123,24 +128,54 @@ Deno.serve(async req => {
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json({ error: 'bad' }, 400);
   const page = typeof body?.page === 'string' ? body.page.slice(0, 60) : '';
   const sys = GUIDE + (await live()) + (page ? `\n\nQytetari ndodhet tani te faqja #${page}.` : '') + (body?.lang === 'en' ? '\n\nThe site is shown in English: answer in English (keep the link targets like (#lajmero) unchanged).' : '');
-  const call = (model: string, thinking: boolean, ms: number) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },
-    signal: AbortSignal.timeout(ms),
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: msgs, generationConfig: { maxOutputTokens: 4096, ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) } }),
-  });
+  /* Mendim minimal = përgjigje më e shpejtë. */
+  const think = (_m: string) => ({ thinkingLevel: 'minimal' });
+  /* Afati vlen vetëm deri sa të vijë përgjigja e parë; pastaj teksti rrjedh pa ndërprerje. */
+  const ask = async (model: string, thinking: boolean, stream: boolean, ms: number) => {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
+    try {
+      return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },
+        signal: ac.signal,
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: msgs, generationConfig: { maxOutputTokens: 2048, ...(thinking ? { thinkingConfig: think(model) } : {}) } }),
+      });
+    } finally { clearTimeout(tm); }
+  };
+  const textOf = (d: any) => (d?.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join('');
   /* Kur një model është i mbingarkuar (503/429/500) ose nuk ekziston më (404), provo modelin e radhës. */
-  const models = [...new Set([MODEL, 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])];
+  const ALL = [...(MODEL ? [MODEL] : []), 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-flash-latest'];
+  const pref = typeof body?.model === 'string' && ALL.includes(body.model) ? [body.model] : [];
+  const models = [...new Set([...pref, ...ALL])];
   const t0 = Date.now();
   for (const m of models) {
-    if (Date.now() - t0 > 40_000) break;
+    if (Date.now() - t0 > 45_000) break;
     try {
-      let r = await call(m, true, 25_000);
-      if (r.status === 400) r = await call(m, false, 25_000);
+      let r = await ask(m, true, !!body?.stream, 10_000);
+      if (r.status === 400) r = await ask(m, false, !!body?.stream, 10_000);
       if (!r.ok) { console.error('gemini', m, r.status, (await r.text()).slice(0, 200)); continue; }
-      const d = await r.json();
-      const text = (d?.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join('').trim();
-      if (!text) { console.error('gemini empty', m, JSON.stringify(d?.candidates?.[0]?.finishReason || d?.promptFeedback || '').slice(0, 120)); continue; }
+      if (body?.stream && r.body) {
+        const rd = r.body.pipeThrough(new TextDecoderStream()).getReader(), enc = new TextEncoder();
+        let buf = '';
+        const out = new ReadableStream({
+          async pull(ctrl) {
+            for (;;) {
+              const { value, done } = await rd.read();
+              if (done) { ctrl.close(); return; }
+              buf += value; let i: number, s = '';
+              while ((i = buf.indexOf('\n')) >= 0) {
+                const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+                if (line.startsWith('data:')) { try { s += textOf(JSON.parse(line.slice(5))); } catch { /* */ } }
+              }
+              if (s) { ctrl.enqueue(enc.encode(s)); return; }
+            }
+          },
+          cancel() { rd.cancel(); },
+        });
+        return new Response(out, { headers: { ...CORS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Model': m, 'Access-Control-Expose-Headers': 'X-Model' } });
+      }
+      const text = textOf(await r.json()).trim();
+      if (!text) { console.error('gemini empty', m); continue; }
       return json({ text, model: m });
     } catch (e) { console.error('gemini', m, String(e).slice(0, 120)); }
   }

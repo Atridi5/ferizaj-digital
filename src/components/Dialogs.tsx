@@ -222,7 +222,7 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
         if (error) return setErr(/confirm/i.test(error.message) ? 'Llogaria ende nuk është konfirmuar. Hape email-in që të dërguam dhe kliko linkun.' : 'Email-i ose fjalëkalimi nuk është i saktë.');
         setDlg(null); toast('U kyçe me sukses.');
       } else {
-        const { data, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.pass, options: { data: { full_name: f.name.trim() }, emailRedirectTo: RET() } });
+        const { data, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.pass, options: { data: { full_name: f.name.trim(), terms_accepted_at: new Date().toISOString() }, emailRedirectTo: RET() } });
         if (error) return setErr(/registered|exists/i.test(error.message) ? 'Ky email ka tashmë llogari. Zgjidh “Hyr”.' : /weak|password/i.test(error.message) ? 'Fjalëkalimi është shumë i dobët. Përdor shkronja dhe numra.' : /rate/i.test(error.message) ? 'Shumë kërkesa për momentin. Provo pas pak minutash.' : 'Llogaria nuk u krijua. Provo përsëri.');
         if (data.session) { setDlg(null); toast('Llogaria u krijua. Mirë se erdhe!'); }
         else if (data.user && data.user.identities && !data.user.identities.length) setErr('Ky email ka tashmë llogari. Zgjidh “Hyr”.');
@@ -343,14 +343,14 @@ function RealBizDialog({ b }: { b: any }) {
 }
 
 function NotifyDialog({ reportId }: { reportId?: number }) {
-  const { setDlg, profile } = useApp();
-  const [p, setP] = useState<PushPrefs>(() => { const x = getPrefs(); return { ...x, hood: x.hood || profile?.neighborhood || '' }; });
+  const { setDlg } = useApp();
+  const [p, setP] = useState<PushPrefs>(() => getPrefs());
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [inst, setInst] = useState(canInstall());
   useEffect(() => { const f = () => setInst(true); addEventListener('fd:installable', f); return () => removeEventListener('fd:installable', f); }, []);
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent), sup = pushSupported(), alone = isStandalone();
   const on = async () => {
     setErr(''); setBusy(true);
-    try { await subscribe({ all: p.all, hood: hoodKey(p.hood) }, reportId); setP(x => ({ ...x, on: true })); toast(reportId ? 'Do të njoftohesh kur ndryshon statusi.' : 'Njoftimet u aktivizuan.'); if (reportId) setDlg(null); }
+    try { await subscribe({ all: p.all, hood: '' }, reportId); setP(x => ({ ...x, on: true })); toast(reportId ? 'Do të njoftohesh kur ndryshon statusi.' : 'Njoftimet u aktivizuan.'); if (reportId) setDlg(null); }
     catch (e: any) { setErr(e?.message === 'denied' ? 'E ke bllokuar lejen për njoftime. Lejoje te cilësimet e shfletuesit për këtë faqe dhe provo përsëri.' : 'Njoftimet nuk u aktivizuan. Provo përsëri pas pak.'); }
     finally { setBusy(false); }
   };
@@ -364,7 +364,6 @@ function NotifyDialog({ reportId }: { reportId?: number }) {
       ) : !sup ? <div className="notice"><Icon n="info" /><span>Ky shfletues nuk i mbështet njoftimet. Provo me Chrome ose Safari të përditësuar.</span></div> : <>
         {!reportId && <>
           <label className="tgl"><input type="checkbox" checked={p.all} onChange={e => setP(x => ({ ...x, all: e.target.checked }))} /><span><b>Njoftimet e qytetit</b><small>Ujë, rrymë, punime, ngjarje të mëdha</small></span></label>
-          <div className="f"><label htmlFor="nHood">Lagjja ime (për njoftimet e lagjes)</label><input id="nHood" maxLength={60} placeholder="P.sh. Dardania" value={p.hood} onChange={e => setP(x => ({ ...x, hood: e.target.value }))} /></div>
         </>}
         <p className="err" role="alert">{err}</p>
         <div className="dacts" style={{ margin: 0 }}>

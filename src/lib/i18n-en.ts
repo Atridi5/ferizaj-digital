@@ -227,6 +227,15 @@ export const EN: Record<string, string> = {
   'Llogaria u konfirmua. Mirë se erdhe!': 'Account confirmed. Welcome!', 'Email-i u ndryshua.': 'Email changed.', 'Hyrja nuk u krye. Provo përsëri.': 'Sign-in failed. Try again.',
   'Email-i u konfirmua. Tani hyr me email dhe fjalëkalim.': 'Email confirmed. Now sign in with your email and password.', 'Linku ka skaduar ose është përdorur. Hyr, ose kërko një link të ri.': 'The link has expired or was already used. Sign in, or request a new link.',
   'Gëzuar Vitin e Ri 2027!': 'Happy New Year 2027!', 'Gëzuar Vitin e Ri 2026!': 'Happy New Year 2026!',
+  'Mirë se erdhe në Ferizaj Digital': 'Welcome to Ferizaj Digital', 'Para se të vazhdosh, të lutem lexo dhe prano rregullat e faqes:': 'Before you continue, please read and accept the site rules:',
+  'Pranoj': 'I accept', 'Duke shtypur «Pranoj», pajtohesh me Kushtet e përdorimit dhe Politikën e privatësisë.': 'By tapping “I accept” you agree to the Terms of use and the Privacy policy.',
+  'Dëshiron të marrësh njoftime?': 'Would you like notifications?', 'Të njoftojmë kur ka ndërprerje uji ose rryme, punime në rrugë dhe ngjarje të rëndësishme në Ferizaj, edhe kur faqja është e mbyllur.': 'We’ll notify you about water or power cuts, road works and important events in Ferizaj, even when the site is closed.',
+  'Lejo njoftimet': 'Allow notifications', 'Jo tani': 'Not now', 'I ndryshon kurdo te menyja e llogarisë → «Njoftimet në telefon».': 'Change this anytime in the menu → “Phone notifications”.',
+  'Njoftimet nuk u aktivizuan. Provo më vonë nga menyja.': 'Notifications could not be turned on. Try later from the menu.',
+  'Kërko': 'Search', 'Lëviz hartën derisa pini të jetë te problemi': 'Move the map until the pin is on the problem', 'Konfirmo vendin': 'Confirm location',
+  'Pini qëndron në mes: lëviz hartën derisa të jetë te problemi, pastaj «Konfirmo vendin».': 'The pin stays in the middle: move the map until it’s on the problem, then “Confirm location”.',
+  'Imazhe satelitore, ndërtesat në 3D dhe raportimet e qytetarëve. Prek një pin për ta parë raportimin, ose shtyp «Raporto këtu» për të lajmëruar një problem.': 'Satellite imagery, 3D buildings and citizens’ reports. Tap a pin to see a report, or tap “Report here” to report a problem.',
+  'Vendi i zgjedhur': 'Selected place',
   // gabime të përgjithshme
   'Të dhënat nuk u ngarkuan. Kontrollo internetin dhe rifresko faqen.': 'The data did not load. Check your connection and refresh the page.', 'Kopjo': 'Copy', 'Anulo': 'Cancel', 'Ndrysho': 'Edit', 'Ruaj ': 'Save',
 };

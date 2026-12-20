@@ -164,8 +164,8 @@ export function PushAdmin() {
     <p className="cnote">Shkon te qytetarët që kanë aktivizuar njoftimet. Përdore për gjëra të rëndësishme, jo më shumë se një-dy herë në ditë.</p>
     <div className="f"><label>Titulli *</label><input maxLength={80} placeholder="P.sh. Nesër s'ka ujë në qendër" value={f.title} onChange={e => up({ title: e.target.value })} /></div>
     <div className="f"><label>Teksti</label><textarea maxLength={200} placeholder="P.sh. 09:00–14:00, për shkak të punimeve në rrjet." value={f.body} onChange={e => up({ body: e.target.value })} /></div>
-    <div className="g2"><div className="f"><label>Kujt?</label><select value={f.type} onChange={e => up({ type: e.target.value })}><option value="all">Të gjithëve</option><option value="hood">Vetëm një lagjeje</option></select></div>
-      {f.type === 'hood' ? <div className="f"><label>Lagjja</label><input maxLength={60} value={f.hood} onChange={e => up({ hood: e.target.value })} /></div> : <div className="f"><label>Hap faqen</label><select value={f.url} onChange={e => up({ url: e.target.value })}><option value="#njoftime">Njoftime</option><option value="#ngjarje">Ngjarje</option><option value="#sondazhe">Sondazhe</option><option value="#oferta">Ofertat</option><option value="#ballina">Ballina</option></select></div>}</div>
+    <div className="g2">
+      {<div className="f"><label>Hap faqen</label><select value={f.url} onChange={e => up({ url: e.target.value })}><option value="#njoftime">Njoftime</option><option value="#ngjarje">Ngjarje</option><option value="#sondazhe">Sondazhe</option><option value="#oferta">Ofertat</option><option value="#ballina">Ballina</option></select></div>}</div>
     <p className="okm" role="status">{res}</p>
     <button className="btn b-pri" type="submit" disabled={busy}>{busy ? 'Duke dërguar…' : 'Dërgo njoftimin'}</button>
   </form>;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CONFIG } from '../lib/config';
-import { loadGM, groundPoint, svEmbedURL } from '../lib/streetview';
+import { loadGM, groundPoint, svEmbedURL, gmFailed } from '../lib/streetview';
 import { inFrame } from '../lib/util';
 import { Icon } from './Icon';
 
@@ -10,11 +10,12 @@ const PIN = <svg className="svcross" viewBox="0 0 34 44" aria-hidden="true"><pat
 export function StreetView({ lat, lng, onPick, active = true }: { lat: number; lng: number; onPick?: (lng: number, lat: number) => void; active?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const pano = useRef<any>(null), svc = useRef<any>(null);
-  const [state, setState] = useState<'load' | 'ok' | 'none' | 'err' | 'basic'>(CONFIG.googleKey ? 'load' : 'basic');
+  const [state, setState] = useState<'load' | 'ok' | 'none' | 'err' | 'basic'>(CONFIG.googleKey && !gmFailed ? 'load' : 'basic');
+  useEffect(() => { const f = () => setState('basic'); addEventListener('fd:gmfail', f); return () => removeEventListener('fd:gmfail', f); }, []);
   const [xy, setXy] = useState('');
 
   useEffect(() => {
-    if (!active || !CONFIG.googleKey) return;
+    if (!active || !CONFIG.googleKey || gmFailed) return;
     let dead = false;
     loadGM().then(lib => {
       if (dead) return;
@@ -35,7 +36,7 @@ export function StreetView({ lat, lng, onPick, active = true }: { lat: number; l
         pano.current.setPov({ heading: hd || 0, pitch: -12 });
         pano.current.setVisible(true); setState('ok');
       }).catch(() => { if (!dead) setState('none'); });
-    }).catch(() => { if (!dead) setState('err'); });
+    }).catch(() => { if (!dead) setState('basic'); });
     return () => { dead = true; };
   }, [lat, lng, active]);
 

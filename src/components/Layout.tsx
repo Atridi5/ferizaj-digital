@@ -47,20 +47,23 @@ function AccountButton() {
 }
 
 export function Header({ route }: { route: string }) {
-  const [dw, setDw] = useState(false);
+  const [dw, setDw] = useState(false), [srch, setSrch] = useState(false);
   const { user, unread } = useApp();
-  useEffect(() => { setDw(false); }, [route]);
+  useEffect(() => { setDw(false); setSrch(false); }, [route]);
+  const openSearch = () => { setSrch(true); setTimeout(() => (document.getElementById('gq') as HTMLInputElement | null)?.focus(), 30); };
   return (
     <>
-      <header className="top">
+      <header className={`top${srch ? ' searching' : ''}`}>
         <div className="w hd">
           <a className="logo" href="#ballina" aria-label="Ferizaj Digital, ballina"><Logo /><span>Ferizaj Digital<small>Portali qytetar</small></span></a>
           <GlobalSearch />
           <nav id="hnav" aria-label="Menyja kryesore">
             {NAV.filter(n => ['harta', 'raportimet', 'njoftime', 'ngjarje', 'bizneset'].includes(n[0])).map(([k, v]) => <a key={k} href={'#' + k} aria-current={route === k ? 'page' : undefined}>{v}</a>)}
           </nav>
+          {srch && <button className="hcancel" type="button" onClick={() => setSrch(false)}>Anulo</button>}
           <div className="hacts">
             <a className="btn b-pri cta" href="#lajmero"><Icon n="plus" />Lajmëro</a>
+            <button className="hib hsb" type="button" aria-label="Kërko" onClick={openSearch}><Icon n="search" /></button>
             <button className="lang" type="button" data-notr onClick={() => setLang(getLang() === 'en' ? 'sq' : 'en')} aria-label={getLang() === 'en' ? 'Shqip' : 'English'}>{getLang() === 'en' ? 'SQ' : 'EN'}</button>
             {user && <a className="hib" href="#mesazhet" aria-label={`Mesazhet${unread ? `, ${unread} të palexuara` : ''}`}><Icon n="chat" />{unread > 0 && <span className="badge-n">{unread > 9 ? '9+' : unread}</span>}</a>}
             <AccountButton />
@@ -76,7 +79,7 @@ export function Header({ route }: { route: string }) {
 
 function Drawer({ route, onClose }: { route: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const { user, profile } = useApp();
+  const { user, profile, setDlg } = useApp();
   useEffect(() => { const d = ref.current!; try { d.showModal(); } catch { d.setAttribute('open', ''); } const c = (e: Event) => { e.preventDefault(); onClose(); }; d.addEventListener('cancel', c); return () => d.removeEventListener('cancel', c); }, [onClose]);
   return (
     <dialog id="drawer" ref={ref} aria-label="Menyja" onClick={e => { if (e.target === ref.current || (e.target as HTMLElement).closest('a')) onClose(); }}>
@@ -90,6 +93,7 @@ function Drawer({ route, onClose }: { route: string; onClose: () => void }) {
             <a href="#mesazhet" aria-current={route === 'mesazhet' ? 'page' : undefined}><span className="dic"><Icon n="chat" /></span>Mesazhet</a>
           </>}
         </nav>
+        <button className="dwlang" type="button" onClick={() => { onClose(); setDlg({ k: 'notify' }); }}><span className="dic"><Icon n="bell" /></span>Njoftimet në telefon</button>
         <button className="dwlang" type="button" data-notr onClick={() => setLang(getLang() === 'en' ? 'sq' : 'en')}><span className="dic"><Icon n="globe" /></span>{getLang() === 'en' ? 'Shqip' : 'English'}</button>
         <div className="dwem"><b>Numrat e emergjencës</b><div>{EMERGENCY.map(([n, t]) => <span key={t}>{n.replace(' e përgjithshme', '')} <strong>{t}</strong></span>)}</div></div>
       </div>
@@ -147,10 +151,63 @@ export function Snow() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!XMAS || RM) return;
-    const c = ref.current!, x = c.getContext('2d')!; let W = 0, H = 0, f: any[] = [], raf = 0;
-    const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); const n = Math.round(Math.min(80, W * H / 15000)); f = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.4, s: .25 + Math.random() * .8, w: Math.random() * 6.28, d: (Math.random() - .5) * .3 })); };
+    const c = ref.current!, x = c.getContext('2d')!;
+    /* Fjollat vizatohen një herë si figura (të buta, me një buzë të kaltër që duken edhe mbi të bardhë),
+       pastaj vetëm kopjohen: 3 shtresa thellësie, lëkundje, erë që ndryshon, kristale që rrotullohen. */
+    const soft = (r: number) => {
+      const s = document.createElement('canvas'), d = Math.ceil(r * 2 + 4); s.width = s.height = d;
+      const g = s.getContext('2d')!, k = d / 2, gr = g.createRadialGradient(k, k, 0, k, k, r + 2);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.95)');
+      gr.addColorStop(.78, 'rgba(214,226,242,.55)'); gr.addColorStop(1, 'rgba(150,170,200,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(k, k, r + 2, 0, 6.283); g.fill(); return s;
+    };
+    const crystal = (r: number) => {
+      const s = document.createElement('canvas'), d = Math.ceil(r * 2 + 8); s.width = s.height = d;
+      const g = s.getContext('2d')!; g.translate(d / 2, d / 2); g.lineCap = 'round';
+      const arms = (col: string, w: number) => {
+        g.strokeStyle = col; g.lineWidth = w;
+        for (let i = 0; i < 6; i++) {
+          g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r);
+          for (const t of [.42, .68]) { const b = r * (t === .42 ? .34 : .24); g.moveTo(0, -r * t); g.lineTo(-b * .8, -r * t - b * .7); g.moveTo(0, -r * t); g.lineTo(b * .8, -r * t - b * .7); }
+          g.stroke(); g.restore();
+        }
+      };
+      arms('rgba(130,155,190,.45)', Math.max(1.6, r / 5)); arms('rgba(255,255,255,.98)', Math.max(1, r / 9));
+      return s;
+    };
+    const SOFT = [1.2, 1.8, 2.6, 3.6, 5].map(soft), CRY = [7, 9, 12].map(crystal);
+    type F = { x: number; y: number; z: number; img: HTMLCanvasElement; sz: number; vy: number; ph: number; fq: number; am: number; rot: number; vr: number; cry: boolean; a: number };
+    let W = 0, H = 0, f: F[] = [], raf = 0, t = 0, wind = 0, wt = 0;
+    const make = (top: boolean): F => {
+      const z = Math.random(), cry = z > .82 && Math.random() < .45;
+      const img = cry ? CRY[Math.floor(Math.random() * CRY.length)] : SOFT[Math.min(SOFT.length - 1, Math.floor(z * SOFT.length))];
+      return { x: Math.random() * W, y: top ? -20 - Math.random() * 40 : Math.random() * H, z, img, sz: img.width, vy: .35 + z * 1.1 + Math.random() * .25,
+        ph: Math.random() * 6.283, fq: .008 + Math.random() * .014, am: .25 + z * .7, rot: Math.random() * 6.283, vr: (Math.random() - .5) * .012, cry, a: .35 + z * .6 };
+    };
+    const size = () => {
+      const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+      c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
+      const n = Math.round(Math.min(W < 700 ? 70 : 130, W * H / 9000));
+      f = Array.from({ length: n }, () => make(false)).sort((a, b) => a.z - b.z);
+    };
     size(); addEventListener('resize', size);
-    const tick = () => { if (!document.hidden) { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.95)'; x.shadowColor = 'rgba(110,130,160,.6)'; x.shadowBlur = 3; for (const p of f) { p.y += p.s; p.w += .01; p.x += Math.sin(p.w) * .35 + p.d; if (p.y > H + 5) { p.y = -5; p.x = Math.random() * W; } if (p.x > W + 5) p.x = -5; else if (p.x < -5) p.x = W + 5; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill(); } } raf = requestAnimationFrame(tick); };
+    const tick = () => {
+      if (!document.hidden) {
+        t++; if (t > wt) { wt = t + 300 + Math.random() * 500; wind = (Math.random() - .45) * .9; }
+        x.clearRect(0, 0, W, H);
+        for (const p of f) {
+          p.ph += p.fq; p.rot += p.vr;
+          p.y += p.vy; p.x += Math.sin(p.ph) * p.am + wind * (.4 + p.z);
+          if (p.y > H + 20) Object.assign(p, make(true));
+          if (p.x > W + 20) p.x = -20; else if (p.x < -20) p.x = W + 20;
+          x.globalAlpha = p.a;
+          if (p.cry) { x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.drawImage(p.img, -p.sz / 2, -p.sz / 2); x.restore(); }
+          else x.drawImage(p.img, p.x - p.sz / 2, p.y - p.sz / 2);
+        }
+        x.globalAlpha = 1;
+      }
+      raf = requestAnimationFrame(tick);
+    };
     tick();
     return () => { cancelAnimationFrame(raf); removeEventListener('resize', size); };
   }, []);
