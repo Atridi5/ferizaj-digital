@@ -554,3 +554,4 @@ html.live .demo-only{display:none!important}
 .emrow b{font:800 22px/1 var(--hf);color:#dc2626}.emrow span{font-size:12px;color:var(--mut)}
 @media (max-width:420px){.ad{padding:24px 22px}.ad h3{font-size:24px}}
 @media (max-width:760px){.home .hvid{min-height:clamp(420px,58svh,520px)}.home .hin{padding:40px 20px 44px}}
+#hnav a{white-space:nowrap}
