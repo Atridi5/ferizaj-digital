@@ -196,9 +196,12 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
       .then(r => r.json()).then(s => setG(!!s?.external?.google)).catch(() => {});
   }, []);
   const up = (o: Partial<typeof f>) => setF(s => ({ ...s, ...o }));
+  const [gBusy, setGBusy] = useState(false);
   const google = async () => {
+    if (gBusy) return; setGBusy(true); setErr('');
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: RET(), queryParams: { prompt: 'select_account' } } });
-    if (error) setErr('Hyrja me Google nuk u hap. Provo përsëri.');
+    if (error) { setErr('Hyrja me Google nuk u hap. Provo përsëri.'); setGBusy(false); }
+    else setTimeout(() => setGBusy(false), 8000);
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setMsg('');
@@ -239,7 +242,7 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
         {mode === 'recover' ? <h2>Vendos fjalëkalim të ri</h2> : <>
           <h2>{mode === 'up' ? 'Krijo llogari' : 'Hyr në llogari'}</h2>
           <p className="dmeta">{why || 'Me llogari mund të shpallësh njoftime e ngjarje, të komentosh, të shtosh shokë dhe të shkruash mesazhe. Problemet në rrugë i lajmëron edhe pa llogari.'}</p>
-          {g && <><button className="btn gbtn" type="button" onClick={google}><GoogleG />Vazhdo me Google</button><div className="orl">ose me email</div></>}
+          {g && <><button className="btn gbtn" type="button" onClick={google} disabled={gBusy}><GoogleG />{gBusy ? 'Duke hapur Google…' : 'Vazhdo me Google'}</button><div className="orl">ose me email</div></>}
           <div className="tabs" role="tablist" aria-label="Hyr ose regjistrohu">
             <button type="button" role="tab" aria-selected={mode === 'in'} onClick={() => { setMode('in'); setErr(''); setMsg(''); }}>Hyr</button>
             <button type="button" role="tab" aria-selected={mode === 'up'} onClick={() => { setMode('up'); setErr(''); setMsg(''); }}>Krijo llogari</button>

@@ -36,7 +36,10 @@ export function Assistant() {
     const next = [...msgs, { role: 'user' as const, text: t.slice(0, 1500) }];
     setMsgs(next); setTxt(''); setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke('asistenti', { body: { messages: next.slice(-12), page: location.hash.slice(1) || 'ballina', lang: getLang() } });
+      const ask = () => supabase.functions.invoke('asistenti', { body: { messages: next.slice(-12), page: location.hash.slice(1) || 'ballina', lang: getLang() } });
+      let { data, error } = await ask();
+      /* nëse shërbimi i AI-së është i zënë për një moment, provo vetë edhe një herë */
+      if ((error || !data?.text) && (error as any)?.context?.status !== 429) { await new Promise(r => setTimeout(r, 1500)); ({ data, error } = await ask()); }
       if (error || !data?.text) throw error || new Error('empty');
       setMsgs(m => [...m, { role: 'assistant', text: data.text }]);
     } catch (e: any) {

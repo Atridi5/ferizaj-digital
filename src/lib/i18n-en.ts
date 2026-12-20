@@ -223,6 +223,10 @@ export const EN: Record<string, string> = {
   'Ky shfletues nuk i mbështet njoftimet. Provo me Chrome ose Safari të përditësuar.': 'This browser doesn’t support notifications. Try an up-to-date Chrome or Safari.', 'Njoftimet u aktivizuan.': 'Notifications turned on.', 'Njoftimet u çaktivizuan.': 'Notifications turned off.', 'Do të njoftohesh kur ndryshon statusi.': 'You’ll be notified when the status changes.',
   'Njoftimet nuk u aktivizuan. Provo përsëri pas pak.': 'Notifications could not be turned on. Try again shortly.', 'E ke bllokuar lejen për njoftime. Lejoje te cilësimet e shfletuesit për këtë faqe dhe provo përsëri.': 'You blocked notification permission. Allow it in the browser settings for this site and try again.',
   'Në iPhone, njoftimet punojnë vetëm kur faqja shtohet në ekran: shtyp': 'On iPhone, notifications work only when the site is added to the Home Screen: tap', 'Shpërndaj': 'Share', '(katrori me shigjetë) →': '(the square with an arrow) →', 'Shto në ekranin bazë': 'Add to Home Screen', ', pastaj hape Ferizaj Digital nga ikona dhe kthehu këtu.': ', then open Ferizaj Digital from the icon and come back here.', 'Aplikacioni u instalua.': 'App installed.',
+  'Duke hapur Google…': 'Opening Google…', 'Qyteti yt, në një vend.': 'Your city, in one place.', 'Shërbimet': 'Services',
+  'Llogaria u konfirmua. Mirë se erdhe!': 'Account confirmed. Welcome!', 'Email-i u ndryshua.': 'Email changed.', 'Hyrja nuk u krye. Provo përsëri.': 'Sign-in failed. Try again.',
+  'Email-i u konfirmua. Tani hyr me email dhe fjalëkalim.': 'Email confirmed. Now sign in with your email and password.', 'Linku ka skaduar ose është përdorur. Hyr, ose kërko një link të ri.': 'The link has expired or was already used. Sign in, or request a new link.',
+  'Gëzuar Vitin e Ri 2027!': 'Happy New Year 2027!', 'Gëzuar Vitin e Ri 2026!': 'Happy New Year 2026!',
   // gabime të përgjithshme
   'Të dhënat nuk u ngarkuan. Kontrollo internetin dhe rifresko faqen.': 'The data did not load. Check your connection and refresh the page.', 'Kopjo': 'Copy', 'Anulo': 'Cancel', 'Ndrysho': 'Edit', 'Ruaj ': 'Save',
 };

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { supabase } from './lib/supabase';
+import { supabase, AUTH_RETURN } from './lib/supabase';
 import { loadPublic, toAnn, toEv, isPub } from './lib/db';
 import type { Report, AnnRow, EvRow, Ann, Ev, Profile } from './lib/types';
 import { store, toast } from './lib/util';
@@ -106,19 +106,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /* hyrja: sesioni, kthimi nga Google / email-i, linku i fjalëkalimit */
   useEffect(() => {
     let back: { route?: string; post?: string } = store.get('fd-auth-back', {});
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null); setAuthReady(true);
-      if (/[?&](code|error_description)=/.test(location.search)) {
-        const q = new URLSearchParams(location.search);
-        const err = q.get('error_description');
-        history.replaceState(null, '', location.pathname + '#' + (back.route && ROUTES[back.route] ? back.route : 'ballina'));
-        dispatchEvent(new HashChangeEvent('hashchange'));
-        if (err) toast('Hyrja nuk u krye: ' + err);
+    const ret = AUTH_RETURN;
+    const goBack = () => { if (back.route && ROUTES[back.route] && location.hash.slice(1) !== back.route) location.hash = back.route; };
+    (async () => {
+      if (ret?.access_token && ret.refresh_token) {
+        const { error } = await supabase.auth.setSession({ access_token: ret.access_token, refresh_token: ret.refresh_token });
+        if (error) toast('Hyrja nuk u krye. Provo përsëri.');
+        else if (ret.type === 'recovery') setStack(s => [...s, { k: 'auth', mode: 'recover' }]);
+        else if (ret.type === 'signup' || ret.type === 'email') toast('Llogaria u konfirmua. Mirë se erdhe!');
+        else if (ret.type === 'email_change') toast('Email-i u ndryshua.');
+      } else if (ret?.code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(ret.code);
+        if (error) {
+          toast('Email-i u konfirmua. Tani hyr me email dhe fjalëkalim.');
+          setStack(s => [...s, { k: 'auth', mode: 'in' }]);
+        }
+      } else if (ret?.error || ret?.errorCode) {
+        const ex = /expired|otp_expired|invalid/i.test(`${ret.errorCode} ${ret.error}`);
+        toast(ex ? 'Linku ka skaduar ose është përdorur. Hyr, ose kërko një link të ri.' : 'Hyrja nuk u krye: ' + (ret.error || ret.errorCode));
+        setStack(s => [...s, { k: 'auth', mode: 'in' }]);
       }
-    });
+      const { data } = await supabase.auth.getSession();
+      setUser(data.session?.user ?? null); setAuthReady(true);
+      if (ret) goBack();
+    })();
     const { data: sub } = supabase.auth.onAuthStateChange((evt, session) => {
       setUser(session?.user ?? null);
-      if (evt === 'PASSWORD_RECOVERY') setStack(s => [...s, { k: 'auth', mode: 'recover' }]);
       if (evt === 'SIGNED_IN') {
         const fn = afterAuth.current; afterAuth.current = null;
         if (back.route || back.post) {
