@@ -7,9 +7,10 @@ import { StreetView } from './StreetView';
 import { supabase } from '../lib/supabase';
 import { CONFIG } from '../lib/config';
 import { BIZ, BC, bizPh, openNow, RS, STEPS, rcat, CAT, ECOL } from '../lib/data';
-import { pushSupported, isStandalone, getPrefs, subscribe, unsubscribe, canInstall, install, type PushPrefs } from '../lib/push';
+import { pushSupported, isStandalone, getPrefs, subscribe, unsubscribe, TOPICS, type PushPrefs } from '../lib/push';
 import { hoodKey } from '../lib/city';
 import { fmtDT, fmt, isEmail, toast, iso, RM, shrink } from '../lib/util';
+import { store } from '../lib/util';
 
 /* ---------- galeria me rrëshqitje ---------- */
 function Gallery({ photos, alt, onOpen, sample, empty }: { photos: string[]; alt: string; onOpen: (i: number) => void; sample?: boolean; empty?: React.ReactNode }) {
@@ -190,6 +191,7 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
   const [mode, setMode] = useState<'in' | 'up' | 'recover'>(m0 || 'in');
   const [g, setG] = useState(false);
   const [f, setF] = useState({ name: '', email: '', pass: '' });
+  const [terms, setTerms] = useState(false);
   const [err, setErr] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   useEffect(() => {
     fetch(`${CONFIG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CONFIG.supabaseKey } })
@@ -198,7 +200,10 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
   const up = (o: Partial<typeof f>) => setF(s => ({ ...s, ...o }));
   const [gBusy, setGBusy] = useState(false);
   const google = async () => {
-    if (gBusy) return; setGBusy(true); setErr('');
+    if (gBusy) return;
+    if (mode === 'up' && !terms) return setErr('Për të krijuar llogari duhet të pranosh Kushtet dhe Politikën e privatësisë.');
+    setGBusy(true); setErr('');
+    if (mode === 'up') store.set('fd-terms-pending', new Date().toISOString());
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: RET(), queryParams: { prompt: 'select_account' } } });
     if (error) { setErr('Hyrja me Google nuk u hap. Provo përsëri.'); setGBusy(false); }
     else setTimeout(() => setGBusy(false), 8000);
@@ -214,6 +219,7 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
     if (!isEmail(f.email.trim())) return setErr('Shkruaj një email të saktë.');
     if (mode === 'up' && f.name.trim().length < 2) return setErr('Shkruaj emrin dhe mbiemrin.');
     if (mode === 'up' && f.pass.length < 8) return setErr('Fjalëkalimi duhet të ketë së paku 8 shenja.');
+    if (mode === 'up' && !terms) return setErr('Për të krijuar llogari duhet të pranosh Kushtet dhe Politikën e privatësisë.');
     if (!f.pass) return setErr('Shkruaj fjalëkalimin.');
     setBusy(true);
     try {
@@ -252,11 +258,12 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
           {mode === 'up' && <div className="f"><label htmlFor="accName">Emri dhe mbiemri</label><input id="accName" autoComplete="name" maxLength={80} value={f.name} onChange={e => up({ name: e.target.value })} /></div>}
           {mode !== 'recover' && <div className="f"><label htmlFor="accEmail">Email</label><input id="accEmail" type="email" autoComplete="email" inputMode="email" value={f.email} onChange={e => up({ email: e.target.value })} /></div>}
           <div className="f"><label htmlFor="accPass">{mode === 'recover' ? 'Fjalëkalimi i ri (së paku 8 shenja)' : mode === 'up' ? 'Fjalëkalimi (së paku 8 shenja)' : 'Fjalëkalimi'}</label><input id="accPass" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={f.pass} onChange={e => up({ pass: e.target.value })} /></div>
+          {mode === 'up' && <label className="terms"><input type="checkbox" checked={terms} onChange={e => { setTerms(e.target.checked); setErr(''); }} /><span>Kam lexuar dhe pranoj <a href="/kushtet.html" target="_blank" rel="noopener">Kushtet e përdorimit</a> dhe <a href="/privatesia.html" target="_blank" rel="noopener">Politikën e privatësisë</a>.</span></label>}
           <p className="err" role="alert">{err}</p><p className="okm" role="status">{msg}</p>
           <button className="btn b-pri" type="submit" disabled={busy} style={{ width: '100%', marginTop: 4 }}>{busy ? 'Një moment…' : mode === 'up' ? 'Krijo llogarinë' : mode === 'recover' ? 'Ruaj fjalëkalimin' : 'Hyr'}</button>
           {mode === 'in' && <p style={{ margin: '12px 0 0', textAlign: 'center' }}><button className="lnk" type="button" onClick={forgot}>Harrove fjalëkalimin?</button></p>}
         </form>
-        <p className="cnote" style={{ fontSize: 12.5 }}>Duke vazhduar, pranon <a href="/kushtet.html">Kushtet e përdorimit</a> dhe <a href="/privatesia.html">Politikën e privatësisë</a>.</p>
+        {mode === 'in' && <p className="cnote" style={{ fontSize: 12.5 }}>Llogari e re? Zgjidh «Krijo llogari» dhe prano <a href="/kushtet.html" target="_blank" rel="noopener">Kushtet</a>.</p>}
       </div>
     </Modal>
   );
@@ -342,39 +349,36 @@ function RealBizDialog({ b }: { b: any }) {
   );
 }
 
-function NotifyDialog({ reportId }: { reportId?: number }) {
+/** Cilësimet e njoftimeve (si te aplikacionet): ndize/fike dhe zgjidh kategoritë. */
+function NotifyDialog(_: { reportId?: number }) {
   const { setDlg } = useApp();
   const [p, setP] = useState<PushPrefs>(() => getPrefs());
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [inst, setInst] = useState(canInstall());
-  useEffect(() => { const f = () => setInst(true); addEventListener('fd:installable', f); return () => removeEventListener('fd:installable', f); }, []);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent), sup = pushSupported(), alone = isStandalone();
-  const on = async () => {
+  const perm = sup ? Notification.permission : 'default';
+  const save = async (next: PushPrefs) => {
     setErr(''); setBusy(true);
-    try { await subscribe({ all: p.all, hood: '' }, reportId); setP(x => ({ ...x, on: true })); toast(reportId ? 'Do të njoftohesh kur ndryshon statusi.' : 'Njoftimet u aktivizuan.'); if (reportId) setDlg(null); }
-    catch (e: any) { setErr(e?.message === 'denied' ? 'E ke bllokuar lejen për njoftime. Lejoje te cilësimet e shfletuesit për këtë faqe dhe provo përsëri.' : 'Njoftimet nuk u aktivizuan. Provo përsëri pas pak.'); }
-    finally { setBusy(false); }
+    try {
+      if (next.on) { await subscribe(next.topics); toast('Cilësimet u ruajtën.'); }
+      else { await unsubscribe(); toast('Njoftimet u fikën.'); }
+      setP(getPrefs());
+    } catch (e: any) {
+      setErr(e?.message === 'denied' ? 'Leja për njoftime është e bllokuar në shfletues. Hape ikonën e drynit pranë adresës → Njoftimet → Lejo, pastaj provo përsëri.' : 'Nuk u ruajt. Provo përsëri pas pak.');
+    } finally { setBusy(false); }
   };
-  const off = async () => { setBusy(true); await unsubscribe(); setP(x => ({ ...x, on: false })); setBusy(false); toast('Njoftimet u çaktivizuan.'); };
+  const tog = (t: string) => { const topics = p.topics.includes(t) ? p.topics.filter(x => x !== t) : [...p.topics, t]; const n = { ...p, topics }; setP(n); if (p.on) save(n); };
   return (
-    <Modal className="mdl adlg" onClose={() => setDlg(null)} label="Njoftimet në telefon"><div className="db">
-      <h2>{reportId ? 'Më njofto për këtë raportim' : 'Njoftimet në telefon'}</h2>
-      <p className="dmeta">{reportId ? 'Merr një njoftim kur raportimi yt kalon «Në proces» ose «E zgjidhur».' : 'Merr njoftim kur ka ndërprerje uji ose rryme, punime ose ngjarje të rëndësishme, edhe kur faqja është e mbyllur.'}</p>
+    <Modal className="mdl adlg" onClose={() => setDlg(null)} label="Cilësimet e njoftimeve"><div className="db">
+      <h2>Cilësimet e njoftimeve</h2>
       {ios && !alone ? (
-        <div className="notice"><Icon n="info" /><span>Në iPhone, njoftimet punojnë vetëm kur faqja shtohet në ekran: shtyp <b>Shpërndaj</b> (katrori me shigjetë) → <b>Shto në ekranin bazë</b>, pastaj hape Ferizaj Digital nga ikona dhe kthehu këtu.</span></div>
+        <div className="notice"><Icon n="info" /><span>Në iPhone, njoftimet punojnë kur faqja shtohet në ekran: <b>Shpërndaj</b> → <b>Shto në ekranin bazë</b>, pastaj hape Ferizaj Digital nga ikona.</span></div>
       ) : !sup ? <div className="notice"><Icon n="info" /><span>Ky shfletues nuk i mbështet njoftimet. Provo me Chrome ose Safari të përditësuar.</span></div> : <>
-        {!reportId && <>
-          <label className="tgl"><input type="checkbox" checked={p.all} onChange={e => setP(x => ({ ...x, all: e.target.checked }))} /><span><b>Njoftimet e qytetit</b><small>Ujë, rrymë, punime, ngjarje të mëdha</small></span></label>
-        </>}
-        <p className="err" role="alert">{err}</p>
-        <div className="dacts" style={{ margin: 0 }}>
-          <button className="btn b-pri" type="button" disabled={busy} onClick={on}><Icon n="mega" />{p.on && !reportId ? 'Ruaj ndryshimet' : 'Aktivizo njoftimet'}</button>
-          {p.on && !reportId && <button className="btn b-soft" type="button" disabled={busy} onClick={off}>Çaktivizo</button>}
+        <label className="tgl big"><input type="checkbox" checked={p.on} disabled={busy} onChange={e => save({ ...p, on: e.target.checked })} /><span><b>Njoftimet në këtë pajisje</b><small>{p.on ? 'Aktive' : perm === 'denied' ? 'Të bllokuara në shfletues' : 'Të fikura'}</small></span></label>
+        <div className={`ntop${p.on ? '' : ' off'}`}>
+          {TOPICS.map(([k, l, d]) => <label key={k} className="tgl"><input type="checkbox" checked={p.topics.includes(k)} disabled={!p.on || busy} onChange={() => tog(k)} /><span><b>{l}</b><small>{d}</small></span></label>)}
         </div>
+        <p className="err" role="alert">{err}</p>
       </>}
-      {!alone && !reportId && <div className="cmts" style={{ marginTop: 4 }}><h3>Ferizaj Digital si aplikacion</h3>
-        {inst ? <button className="btn b-soft" type="button" onClick={() => install().then(ok => ok && toast('Aplikacioni u instalua.'))}><Icon n="plus" />Instalo në telefon</button>
-          : <p className="cnote">{ios ? 'Safari → Shpërndaj → Shto në ekranin bazë.' : 'Te menyja e shfletuesit (⋮) zgjidh «Instalo aplikacionin» ose «Shto në ekranin bazë».'}</p>}
-      </div>}
     </div></Modal>
   );
 }

@@ -10,13 +10,16 @@ import { CONFIG } from '../lib/config';
 import { fmtDT, norm, toast, ago, flash } from '../lib/util';
 import type { Report, AnnRow, EvRow } from '../lib/types';
 import { DutyAdmin, TransitAdmin, ModerateAdmin, PollsAdmin, LostAdmin, PushAdmin, sendPush } from './AdminMore';
+import { AdminOverview, AdminUsers } from './AdminPro';
+import { topicOf } from '../lib/push';
 
 const VLAB: Record<string, string> = { pending: 'Për verifikim', ok: 'Verifikuar', rej: 'Refuzuar' };
 const PST: Record<string, string> = { pending: 'Në pritje', published: 'Publikuar', rejected: 'Refuzuar' };
 
 export default function Admin() {
   const { user, isAdmin, authReady, requireAuth, reload, setReports, setAnnRows, setEvRows, openReport } = useApp();
-  const [tab, setTab] = useState('r');
+  const [tab, setTab] = useState('home');
+  const [mod, setMod] = useState(0);
   const [reps, setReps] = useState<Report[] | null>(null);
   const [ann, setAnn] = useState<AnnRow[]>([]), [ev, setEv] = useState<EvRow[]>([]);
   const [sp, setSp] = useState<any[]>([]), [cm, setCm] = useState<any[]>([]), [users, setUsers] = useState<any[]>([]), [nl, setNl] = useState(0);
@@ -34,6 +37,8 @@ export default function Admin() {
     ]);
     setReps((r.data || []).map(fromRow)); setAnn((a.data as AnnRow[]) || []); setEv((e.data as EvRow[]) || []);
     setSp(s.data || []); setCm((c.data as any) || []); setUsers(u.data || []); setNl(n.count || 0);
+    const pc = await Promise.all(['jobs', 'offers', 'businesses'].map(t => supabase.from(t).select('id', { count: 'exact', head: true }).eq('status', 'pending')));
+    setMod(pc.reduce((a, x) => a + (x.count || 0), 0));
   }, []);
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
 
@@ -60,8 +65,16 @@ export default function Admin() {
   const cnt = { pending: all.filter(r => r.v === 'pending').length };
   const list = all.filter(r => (aF === 'Të gjitha' || VLAB[r.v] === aF) && (!q || norm(`${r.id} ${r.t} ${r.d} ${r.l} ${r.c} ${r.name} ${r.tel}`).includes(norm(q.trim()))));
   const pend = [...ann, ...ev].filter(x => x.status === 'pending').length;
-  const kpi: [string, string | number][] = [['Raportime', all.length], ['Për verifikim', cnt.pending], ['Në proces', all.filter(r => r.v !== 'rej' && r.s === 'Në proces').length], ['Të zgjidhura', all.filter(r => r.v !== 'rej' && r.s === 'E zgjidhur').length], ['Postime në pritje', pend], ['Qytetarë', users.length], ['Komente', cm.length], ['Abonentë', nl]];
-  const TABS: [string, string][] = [['r', `Raportimet${cnt.pending ? ` (${cnt.pending})` : ''}`], ['a', 'Njoftimet'], ['e', 'Ngjarjet'], ['p', 'Njoftim në telefon'], ['f', 'Farmacitë'], ['t', 'Transporti'], ['j', 'Punët'], ['o', 'Ofertat'], ['b', 'Bizneset'], ['v', 'Sondazhet'], ['l', 'Të humburat'], ['c', 'Komentet'], ['u', 'Qytetarët'], ['s', `Sponsorët${sp.filter(x => !x.done).length ? ` (${sp.filter(x => !x.done).length})` : ''}`], ['k', 'Konfigurimi']];
+  const spNew = sp.filter(x => !x.done).length;
+  const GROUPS: [string, [string, string, string, number?][]][] = [
+    ['Paneli', [['home', 'chart', 'Përmbledhja']]],
+    ['Përmbajtja', [['r', 'photo', 'Raportimet', cnt.pending], ['a', 'mega', 'Njoftimet', ann.filter(x => x.status === 'pending').length], ['e', 'cal', 'Ngjarjet', ev.filter(x => x.status === 'pending').length], ['c', 'chat', 'Komentet'], ['l', 'search', 'Të humburat']]],
+    ['Qyteti', [['f', 'plus', 'Farmacitë'], ['t', 'dir', 'Transporti'], ['v', 'check', 'Sondazhet']]],
+    ['Biznesi', [['j', 'doc', 'Punët'], ['o', 'star', 'Ofertat'], ['b', 'shop', 'Bizneset'], ['s', 'heart', 'Sponsorët', spNew]]],
+    ['Komuniteti', [['u', 'users', 'Përdoruesit'], ['p', 'bell', 'Dërgo njoftim']]],
+    ['Sistemi', [['k', 'gear', 'Konfigurimi']]],
+  ];
+  const TITLE = Object.fromEntries(GROUPS.flatMap(g => g[1].map(x => [x[0], x[2]])));
 
   return (
     <section className="page">
@@ -71,8 +84,11 @@ export default function Admin() {
       </PageHead>
       <div className="w" style={{ paddingBottom: 'clamp(36px,6vw,64px)' }}>
         {reps === null ? <Spinner /> : <>
-          <div className="kpi">{kpi.map(([k, v]) => <div key={k}><b>{v}</b><span>{k}</span></div>)}</div>
-          <div className="tabs scroll" role="tablist" aria-label="Paneli" style={{ maxWidth: '100%' }}>{TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+          <div className="adm">
+            <nav className="aside" aria-label="Paneli i administratorit">{GROUPS.map(([g, items]) => <div key={g} className="asg"><small>{g}</small>{items.map(([k, ic, l, n]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); scrollTo({ top: 0, behavior: 'smooth' }); }}><Icon n={ic} /><span>{l}</span>{n ? <em>{n}</em> : null}</button>)}</div>)}</nav>
+            <div className="amain">
+          <div className="amh"><h2>{TITLE[tab]}</h2></div>
+          {tab === 'home' && <AdminOverview reps={all} pendingPosts={pend} pendingMod={mod} comments={cm} sponsorsNew={spNew} newsletter={nl} go={setTab} />}
 
           {tab === 'r' && <>
             <div className="tools" style={{ marginTop: 6 }}>
@@ -116,9 +132,7 @@ export default function Admin() {
             </article>
           )) : <p className="empty">Ende nuk ka komente.</p>}</div>}
 
-          {tab === 'u' && <div className="plist">{users.map(u => (
-            <div key={u.id} className="prow"><a href={`#profili/${u.username}`}><Avatar name={u.full_name || u.username} url={u.avatar_url} size={48} id={u.id} /></a><div className="pi"><a href={`#profili/${u.username}`}>{u.full_name || '@' + u.username}</a><small>@{u.username}{u.neighborhood ? ` · ${u.neighborhood}` : ''} · u regjistrua {ago(u.created_at)}</small></div></div>
-          ))}</div>}
+          {tab === 'u' && <AdminUsers me={user.id} />}
 
           {tab === 's' && <div className="alist2">{sp.length ? sp.map(x => (
             <article key={x.id} className="ar" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
@@ -129,10 +143,12 @@ export default function Admin() {
 
           {tab === 'k' && <div className="cfg">
             <div className="cfgi"><h3>Databaza (Supabase) <span className="vb v-ok">Aktiv</span></h3><p>Raportimet, fotot, llogaritë, profilet, shokët, mesazhet, komentet, njoftimet, ngjarjet dhe kërkesat e sponsorëve ruhen në databazë. Rregullat e sigurisë lejojnë secilin të ndryshojë vetëm të dhënat e veta.</p></div>
-            <div className="cfgi"><h3>Street View {CONFIG.googleKey ? <span className="vb v-ok">Aktiv</span> : <span className="vb v-pending">Pamje bazë</span>}</h3><p>{CONFIG.googleKey ? 'Qytetarët lëvizin në Street View brenda faqes dhe e vendosin pinin te kryqi në mes.' : 'Pa çelës Google, Street View tregohet si pamje bazë. Shto çelësin e Maps JavaScript API që pini të vendoset brenda Street View.'}</p></div>
+            <div className="cfgi"><h3>Street View {CONFIG.googleKey ? <span className="vb v-ok">Aktiv</span> : <span className="vb v-pending">Pamje bazë</span>}</h3><p>{CONFIG.googleKey ? 'Çelësi i Google Maps është vendosur. Qytetarët prekin te problemi në Street View dhe pini vendoset aty. Kërkon Billing të aktivizuar te Google Cloud; pa të faqja shfaq vetë Street View bazë.' : 'Pa çelës Google, Street View tregohet si pamje bazë.'}</p></div>
             <div className="cfgi"><h3>Asistenti AI (Gemini)</h3><p>Funksioni <code>asistenti</code> në Supabase lexon çelësin <code>GEMINI_API_KEY</code> nga Edge Functions → Secrets. Përgjigjet bazohen në të dhënat e faqes dhe udhëzimet për Ferizajin.</p></div>
             <div className="cfgi"><h3>Harta, satelit dhe kërkimi i rrugëve <span className="vb v-ok">Aktiv</span></h3><p>OpenFreeMap, Esri dhe OpenStreetMap, pa çelës dhe pa pagesë për përdorim normal.</p></div>
           </div>}
+            </div>
+          </div>
         </>}
       </div>
     </section>
@@ -177,7 +193,7 @@ function PostAdmin({ kind, rows, onChange }: { kind: 'ann' | 'ev'; rows: any[]; 
           </div>
           <div className="arc">
             {x.status === 'pending' && <><button className="btn b-pri" style={{ minHeight: 38, padding: '0 14px' }} type="button" onClick={() => st(x.id, 'published')}>Mirato</button><button className="lnk nob" type="button" onClick={() => st(x.id, 'rejected')}>Refuzo</button></>}
-            {isPub(x) && <button className="lnk" type="button" onClick={() => sendPush(x.title, [x.hours, x.place, (x.body || '').slice(0, 120)].filter(Boolean).join(' · '), kind === 'ann' ? '/#njoftime' : '/#ngjarje', { type: 'all' }).then(r => toast(`Njoftimi shkoi te ${r.sent} pajisje.`)).catch(() => toast('Njoftimi nuk u dërgua.'))}><Icon n="mega" />Në telefon</button>}
+            {isPub(x) && <button className="lnk" type="button" onClick={() => sendPush(x.title, [x.hours, x.place, (x.body || '').slice(0, 120)].filter(Boolean).join(' · '), kind === 'ann' ? '/#njoftime' : '/#ngjarje', { type: 'topic', topic: topicOf(kind, x.category) }).then(r => toast(`Njoftimi shkoi te ${r.sent} pajisje.`)).catch(() => toast('Njoftimi nuk u dërgua.'))}><Icon n="mega" />Në telefon</button>}
             <button className="lnk" type="button" onClick={() => { setF({ ...blank, ...x, ends: x.ends || '', body: x.body || '', hours: x.hours || '', place: x.place || '' }); flash(document.getElementById(`pf-${kind}`)); }}>Ndrysho</button>
             <button className="lnk nob" type="button" onClick={() => del(x.id)}>{sure === x.id ? 'Konfirmo fshirjen' : 'Fshi'}</button>
           </div>

@@ -1,6 +1,7 @@
 // Njoftimet në telefon (Web Push) për Ferizaj Digital.
 // GET  → çelësi publik VAPID (krijohet vetë herën e parë dhe ruhet në app_secrets).
-// POST → vetëm administratori: { title, body, url, target: { type: 'all' | 'hood' | 'report', hood?, report_id? } }
+// POST → vetëm administratori: { title, body, url, target: { type: 'all' | 'topic' | 'report', topic?, report_id? } }
+// Temat: uje (ujë & rrymë), qyteti (punime, komuna), ngjarje, oferta (oferta & punë); 'all' = të gjitha.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -46,9 +47,10 @@ Deno.serve(async req => {
     const url = String(b.url || '/').slice(0, 200);
     const t = b.target || { type: 'all' };
     let q = db.from('push_subs').select('endpoint,p256dh,auth').limit(5000);
-    if (t.type === 'hood' && t.hood) q = q.eq('hood', String(t.hood));
-    else if (t.type === 'report' && t.report_id) q = q.contains('report_ids', [Number(t.report_id)]);
-    else q = q.contains('topics', ['all']);
+    if (t.type === 'report' && t.report_id) q = q.contains('report_ids', [Number(t.report_id)]);
+    else if (t.type === 'topic' && t.topic) q = q.overlaps('topics', ['all', String(t.topic)]);
+    else if (t.type === 'hood' && t.hood) q = q.eq('hood', String(t.hood));
+    else q = q.not('topics', 'cs', '{none}');
     const { data: subs, error } = await q;
     if (error) return json({ error: 'db' }, 500);
 

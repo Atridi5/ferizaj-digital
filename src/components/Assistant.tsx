@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../state';
 import { supabase } from '../lib/supabase';
-import { Icon } from './Icon';
+import { Icon, AiLogo } from './Icon';
 import { store } from '../lib/util';
 import { getLang } from '../lib/i18n';
 import { CONFIG } from '../lib/config';
@@ -65,11 +65,11 @@ export function Assistant() {
     } finally { setBusy(false); }
   }
 
-  if (!open) return <button className="aifab" type="button" onClick={() => setOpen(true)} aria-label="Pyet asistentin e Ferizaj Digital"><span className="orb"><Icon n="spark" /></span><span className="l">Pyet asistentin</span></button>;
+  if (!open) return <button className="aifab" type="button" onClick={() => setOpen(true)} aria-label="Pyet asistentin e Ferizaj Digital"><span className="orb lg"><AiLogo size={46} /></span><span className="l">Pyet asistentin</span></button>;
   return (
     <div className="aip" role="dialog" aria-label="Asistenti i Ferizaj Digital">
       <div className="aih">
-        <span className="orb"><Icon n="spark" /></span>
+        <span className="orb lg"><AiLogo size={40} /></span>
         <div style={{ flex: 1 }}><b>Asistenti i Ferizajit</b><small>Të udhëzon për faqen, shërbimet dhe qytetin</small></div>
         {msgs.length > 0 && <button className="lnk" type="button" onClick={() => setMsgs([])}>Bisedë e re</button>}
         <button className="ib" type="button" aria-label="Mbyll asistentin" onClick={() => setOpen(false)}><Icon n="x" /></button>
@@ -79,7 +79,7 @@ export function Assistant() {
           <div className="aim a"><p>Përshëndetje! Jam asistenti i <b>Ferizaj Digital</b>. Të ndihmoj të lajmërosh një problem, të gjesh njoftime e ngjarje, të kuptosh procedurat në komunë ose të përdorësh llogarinë tënde. Çfarë të duhet?</p></div>
           <div className="aisug">{SUG.map(s => <button key={s} className="chip" type="button" onClick={() => send(s)}>{s}</button>)}</div>
         </>}
-        {msgs.map((m, i) => m.role === 'user' ? <div key={i} className="aim u">{m.text}</div> : <div key={i} className="aim a" dangerouslySetInnerHTML={{ __html: md(m.text) }} />)}
+        {msgs.map((m, i) => m.role === 'user' ? <div key={i} className="aim u">{m.text}</div> : <div key={i} className="aimw"><AiLogo size={28} /><div className="aim a" dangerouslySetInnerHTML={{ __html: md(m.text) }} /></div>)}
         {busy && msgs[msgs.length - 1]?.role !== 'assistant' && <div className="aim a"><span className="aitype" aria-label="Duke shkruar"><i /><i /><i /></span></div>}
       </div>
       <form className="aif" onSubmit={e => { e.preventDefault(); send(); }}>

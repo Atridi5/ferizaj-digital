@@ -20,7 +20,7 @@ export function StreetView({ lat, lng, onPick, active = true }: { lat: number; l
     loadGM().then(lib => {
       if (dead) return;
       if (!pano.current) {
-        pano.current = new lib.StreetViewPanorama(box.current, { addressControl: false, fullscreenControl: true, motionTracking: false, motionTrackingControl: false, enableCloseButton: false, linksControl: true, panControl: true, zoomControl: true, clickToGo: true });
+        pano.current = new lib.StreetViewPanorama(box.current, { addressControl: false, fullscreenControl: true, motionTracking: false, motionTrackingControl: false, enableCloseButton: false, linksControl: true, panControl: true, zoomControl: true, clickToGo: !onPick });
         svc.current = new lib.StreetViewService();
         const upd = () => { const p = pano.current.getPosition(); if (p) setXy(`${p.lat().toFixed(5)}, ${p.lng().toFixed(5)}`); };
         pano.current.addListener('position_changed', upd);
@@ -45,12 +45,34 @@ export function StreetView({ lat, lng, onPick, active = true }: { lat: number; l
     return () => { dead = true; };
   }, [lat, lng, active]);
 
-  const pick = () => {
-    const p = pano.current?.getPosition(), pov = pano.current?.getPov();
-    if (!p || !pov || !onPick) return;
-    const g = groundPoint(p.lat(), p.lng(), pov.heading, pov.pitch);
-    onPick(g.lng, g.lat);
-  };
+  /* Prek te problemi → pini vendoset aty: nga pika e prekur llogariten drejtimi dhe këndi poshtë, pastaj pika në tokë. */
+  const mk = useRef<any>(null), down = useRef<{ x: number; y: number; t: number } | null>(null);
+  const [placed, setPlaced] = useState(false);
+  useEffect(() => {
+    const el = box.current; if (!el || state !== 'ok' || !onPick) return;
+    const pd = (e: PointerEvent) => { down.current = { x: e.clientX, y: e.clientY, t: Date.now() }; };
+    const pu = async (e: PointerEvent) => {
+      const d = down.current; down.current = null;
+      if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || Date.now() - d.t > 450) return;
+      if ((e.target as HTMLElement).closest('.gmnoprint,.gm-control-active,button,a,[role=button]')) return;
+      const p = pano.current?.getPosition(), pov = pano.current?.getPov(); if (!p || !pov) return;
+      const r = el.getBoundingClientRect(), z = pano.current.getZoom?.() ?? 1;
+      const fov = 180 / Math.pow(2, Math.max(0, z)), f = (r.width / 2) / Math.tan((fov * Math.PI) / 360);
+      const dx = e.clientX - (r.left + r.width / 2), dy = (r.top + r.height / 2) - e.clientY;
+      const heading = (pov.heading + (Math.atan2(dx, f) * 180) / Math.PI + 360) % 360;
+      const pitch = pov.pitch + (Math.atan2(dy, Math.hypot(f, dx)) * 180) / Math.PI;
+      if (pitch > -1) return;
+      const g = groundPoint(p.lat(), p.lng(), heading, pitch);
+      try {
+        const { Marker } = await (window as any).google.maps.importLibrary('marker');
+        if (!mk.current) mk.current = new Marker({ map: pano.current, position: { lat: g.lat, lng: g.lng }, title: 'Problemi' });
+        else mk.current.setPosition({ lat: g.lat, lng: g.lng });
+      } catch { /* */ }
+      setPlaced(true); onPick!(g.lng, g.lat);
+    };
+    el.addEventListener('pointerdown', pd, true); el.addEventListener('pointerup', pu, true);
+    return () => { el.removeEventListener('pointerdown', pd, true); el.removeEventListener('pointerup', pu, true); };
+  }, [state, onPick]);
 
   if (state === 'basic') {
     if (inFrame) return <div className="pfb gridbg"><b>Street View shfaqet në faqen online</b><p>Në parapamjen e Claude, Google Street View është i bllokuar.</p></div>;
@@ -64,9 +86,7 @@ export function StreetView({ lat, lng, onPick, active = true }: { lat: number; l
   return (
     <>
       <div className="svc" ref={box} />
-      {state === 'ok' && onPick && PIN}
-      {state === 'ok' && onPick && <p className="svhint glass">Lëviz te problemi dhe vendose kryqin e kuq mbi të (shiko pak poshtë, nga toka).</p>}
-      {state === 'ok' && onPick && <div className="svbar glass"><span>{xy ? `Ku je: ${xy}` : 'Lëviz në Street View'}</span><button className="btn b-pri" type="button" onClick={pick}><Icon n="pin" />Vendos pinin këtu</button></div>}
+      {state === 'ok' && onPick && <p className="svhint glass">{placed ? '✓ Pini u vendos. Prek diku tjetër për ta lëvizur.' : 'Prek te problemi (në tokë) për ta vendosur pinin. Lëviz me shigjetat.'}</p>}
       {state === 'load' && <div className="mload gridbg">Duke ngarkuar Street View…</div>}
       {state === 'none' && <div className="pfb gridbg"><b>Nuk ka Street View afër këtij vendi</b><p>Zgjidh një pikë tjetër në hartën 3D, afër një rruge kryesore.</p></div>}
       {state === 'err' && <div className="pfb gridbg"><b>Street View nuk u ngarkua</b><p>Kontrollo internetin. Nëse vazhdon, çelësi i Google Maps duhet kontrolluar te paneli i administratorit.</p></div>}

@@ -45,4 +45,4 @@ export const GUIDES = [
   {id:'g5',t:'Ankesë për ujin, rrymën ose mbeturinat',p:[['Për shërbimin në shtëpi','kontakto drejtpërdrejt kompaninë që ta ofron shërbimin.'],['Për hapësirat publike','përdor formularin «Lajmëro problem» në këtë faqe.']]},
 ];
 export const EMERGENCY = [['Emergjenca e përgjithshme','112'],['Policia','192'],['Zjarrfikësit','193'],['Ndihma e shpejtë','194']];
-export const PRICES: Record<string, number> = { Bronz: 10, Argjend: 20, Ari: 30 };
+export const PRICES: Record<string, number> = { Bronz: 10, Argjend: 15, Ari: 25 };

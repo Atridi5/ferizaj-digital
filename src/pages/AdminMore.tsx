@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { supabase } from '../lib/supabase';
+import { TOPICS } from '../lib/push';
 import { DAYS, hoodKey, pollResults, type Line, type Poll, type Duty } from '../lib/city';
 import { fmt, iso, toast, ago } from '../lib/util';
 
 /** Dërgon njoftim në telefon (vetëm administratori). */
-export async function sendPush(title: string, body: string, url: string, target: { type: 'all' | 'hood' | 'report'; hood?: string; report_id?: number }) {
+export async function sendPush(title: string, body: string, url: string, target: { type: 'all' | 'topic' | 'report'; topic?: string; report_id?: number }) {
   const { data, error } = await supabase.functions.invoke('njoftimet', { body: { title, body, url, target } });
   if (error) throw error;
   return data as { sent: number; total: number };
@@ -148,23 +149,23 @@ export function LostAdmin() {
 
 /* ---------- njoftimet në telefon ---------- */
 export function PushAdmin() {
-  const [f, setF] = useState({ title: '', body: '', url: '#njoftime', type: 'all', hood: '' });
+  const [f, setF] = useState({ title: '', body: '', url: '#njoftime', topic: 'all' });
   const [busy, setBusy] = useState(false), [res, setRes] = useState('');
   const up = (o: any) => setF(s => ({ ...s, ...o }));
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.title.trim()) return toast('Shkruaj titullin.');
-    if (f.type === 'hood' && !f.hood.trim()) return toast('Shkruaj lagjen.');
     setBusy(true); setRes('');
-    try { const r = await sendPush(f.title.trim(), f.body.trim(), '/' + (f.url.startsWith('#') ? f.url : '#' + f.url.replace(/^\/?#?/, '')), f.type === 'hood' ? { type: 'hood', hood: hoodKey(f.hood) } : { type: 'all' }); setRes(`U dërgua te ${r.sent} nga ${r.total} pajisje.`); }
+    try { const r = await sendPush(f.title.trim(), f.body.trim(), '/' + (f.url.startsWith('#') ? f.url : '#' + f.url.replace(/^\/?#?/, '')), f.topic === 'all' ? { type: 'all' } : { type: 'topic', topic: f.topic }); setRes(`U dërgua te ${r.sent} nga ${r.total} pajisje.`); }
     catch { setRes('Njoftimi nuk u dërgua. Provo përsëri.'); } finally { setBusy(false); }
   };
   return <form className="fc aform" onSubmit={send} noValidate style={{ maxWidth: 640 }}>
-    <h3><Icon n="mega" /> Dërgo njoftim në telefon</h3>
-    <p className="cnote">Shkon te qytetarët që kanë aktivizuar njoftimet. Përdore për gjëra të rëndësishme, jo më shumë se një-dy herë në ditë.</p>
+    <h3><Icon n="bell" /> Dërgo njoftim</h3>
+    <p className="cnote">Shkon te qytetarët që kanë lejuar njoftimet dhe e kanë të ndezur këtë kategori te cilësimet. Përdore për gjëra të rëndësishme, jo më shumë se një-dy herë në ditë.</p>
     <div className="f"><label>Titulli *</label><input maxLength={80} placeholder="P.sh. Nesër s'ka ujë në qendër" value={f.title} onChange={e => up({ title: e.target.value })} /></div>
     <div className="f"><label>Teksti</label><textarea maxLength={200} placeholder="P.sh. 09:00–14:00, për shkak të punimeve në rrjet." value={f.body} onChange={e => up({ body: e.target.value })} /></div>
     <div className="g2">
+      <div className="f"><label>Kategoria</label><select value={f.topic} onChange={e => up({ topic: e.target.value })}><option value="all">Të gjithëve</option>{TOPICS.filter(t => t[0] !== 'raportet').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       {<div className="f"><label>Hap faqen</label><select value={f.url} onChange={e => up({ url: e.target.value })}><option value="#njoftime">Njoftime</option><option value="#ngjarje">Ngjarje</option><option value="#sondazhe">Sondazhe</option><option value="#oferta">Ofertat</option><option value="#ballina">Ballina</option></select></div>}</div>
     <p className="okm" role="status">{res}</p>
     <button className="btn b-pri" type="submit" disabled={busy}>{busy ? 'Duke dërguar…' : 'Dërgo njoftimin'}</button>

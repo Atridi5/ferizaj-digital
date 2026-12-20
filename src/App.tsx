@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { AppProvider, useApp, useRoute, ROUTES } from './state';
 import { Header, Footer, Toast, Snow } from './components/Layout';
 import { Dialogs } from './components/Dialogs';
-import { Welcome } from './components/Welcome';
+import { Welcome, TermsGate } from './components/Welcome';
 import { Assistant } from './components/Assistant';
 import { Spinner } from './components/common';
 import Home from './pages/Home';
@@ -74,6 +74,7 @@ function Shell() {
       <Toast />
       <Snow />
       <Welcome />
+      <TermsGate />
     </>
   );
 }

@@ -7,7 +7,6 @@ import { makeMap, prep3D, setSat, spinner, loadML } from '../lib/maps';
 import { drawPins } from '../components/MapPins';
 import { RS } from '../lib/data';
 import { RM, go } from '../lib/util';
-import { reverse } from '../lib/geo';
 import type { Report } from '../lib/types';
 
 export default function MapPage() {
@@ -16,22 +15,7 @@ export default function MapPage() {
   const [st, setSt] = useState<'load' | 'ok' | 'fail' | 'webgl'>('load');
   const [is3D, set3D] = useState(true), [sat, setSatS] = useState(true), [reps, setReps] = useState(true), [spin, setSpin] = useState(false);
   const mob = () => matchMedia('(max-width:760px)').matches;
-  const [pick, setPick] = useState(false), [addr, setAddr] = useState('');
-  const picking = useRef(false), rq = useRef(0);
-  useEffect(() => { document.documentElement.classList.toggle('picking', pick); return () => document.documentElement.classList.remove('picking'); }, [pick]);
-  const whereNow = () => {
-    const c = map.current?.getCenter(); if (!c) return; const n = ++rq.current;
-    setAddr('');
-    reverse(c.lat, c.lng).then(r => { if (n === rq.current) setAddr(r?.label || ''); }).catch(() => {});
-  };
-  const startPick = () => {
-    sp.current?.set(false); picking.current = true; setPick(true);
-    const z = map.current.getZoom();
-    map.current.easeTo({ zoom: Math.max(z, 17.2), pitch: Math.min(map.current.getPitch(), 45), duration: RM ? 0 : 700 });
-    whereNow();
-  };
-  const endPick = () => { picking.current = false; setPick(false); };
-  const confirmPick = () => { const c = map.current.getCenter(); endPick(); pendingPin.current = { lng: c.lng, lat: c.lat }; go('lajmero'); };
+  const drop = useRef<any>(null), dpop = useRef<any>(null);
 
   const popEl = (r: Report) => {
     const d = document.createElement('div'); d.className = 'pp';
@@ -62,9 +46,27 @@ export default function MapPage() {
       m.addControl(new ml.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right');
       prep3D(m);
       sp.current = spinner(m, wrap.current!); sp.current.onChange(setSpin);
-      /* Pa pin me prekje: në modalitetin «Raporto këtu» pini qëndron në mes dhe lëvizet harta. */
-      m.on('movestart', () => wrap.current?.classList.add('moving'));
-      m.on('moveend', () => { wrap.current?.classList.remove('moving'); if (picking.current) whereNow(); });
+      /* Prekja e hartës vendos vetëm një pin (pa koordinata). Prekja e pinit hap: Lajmëro këtu / Street View. */
+      const PIN = '<svg viewBox="0 0 40 52" width="34" height="44"><path d="M20 51C20 51 4 31.5 4 19.5a16 16 0 0 1 32 0C36 31.5 20 51 20 51z" fill="#e11d48" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="19" r="6.5" fill="#fff"/></svg>';
+      const pinMenu = () => {
+        const ll = drop.current.getLngLat(); dpop.current?.remove();
+        const box = document.createElement('div'); box.className = 'pp pmenu';
+        box.innerHTML = '<button type="button" class="rp">Lajmëro problem këtu</button><button type="button" class="sv">Street View</button><button type="button" class="rm">Hiq pinin</button>';
+        box.querySelector('.rp')!.addEventListener('click', () => { pendingPin.current = { lng: ll.lng, lat: ll.lat }; go('lajmero'); });
+        box.querySelector('.sv')!.addEventListener('click', () => openSV(ll.lat, ll.lng, 'Vendi i zgjedhur'));
+        box.querySelector('.rm')!.addEventListener('click', () => { dpop.current?.remove(); drop.current?.remove(); drop.current = null; });
+        dpop.current = new ml.Popup({ offset: [0, -44], closeButton: false, maxWidth: '230px' }).setLngLat(ll).setDOMContent(box).addTo(m);
+      };
+      m.on('click', (e: any) => {
+        const t = e.originalEvent?.target; if (t?.closest?.('.maplibregl-marker,.maplibregl-popup')) return;
+        sp.current?.set(false); dpop.current?.remove();
+        if (!drop.current) {
+          const el = document.createElement('div'); el.className = 'dpin'; el.innerHTML = PIN; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Pini i vendosur: hap mundësitë');
+          el.addEventListener('click', ev => { ev.stopPropagation(); pinMenu(); });
+          drop.current = new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat(e.lngLat).addTo(m);
+        } else drop.current.setLngLat(e.lngLat);
+        const el = drop.current.getElement(); el.classList.remove('bounce'); void el.offsetWidth; el.classList.add('bounce');
+      });
       setSt('ok');
       if (!pendingFocus.current) sp.current.set(!RM);
     }, r => setSt(r === 'webgl' ? 'webgl' : 'fail'));
@@ -80,7 +82,7 @@ export default function MapPage() {
 
   return (
     <section className="page">
-      <PageHead crumb="Harta 3D" title="Harta 3D e Ferizajit"><p>Imazhe satelitore, ndërtesat në 3D dhe raportimet e qytetarëve. Prek një pin për ta parë raportimin, ose shtyp «Raporto këtu» për të lajmëruar një problem.</p></PageHead>
+      <PageHead crumb="Harta 3D" title="Harta 3D e Ferizajit"><p>Imazhe satelitore, ndërtesat në 3D dhe raportimet e qytetarëve. Prek hartën për të vendosur një pin, pastaj prek pinin për ta lajmëruar problemin aty ose për ta parë në Street View.</p></PageHead>
       <div className="w" style={{ paddingBottom: 'clamp(36px,6vw,64px)' }}>
         <div className="fmap" ref={wrap}>
           <div className="mapc" ref={el} aria-label="Harta 3D interaktive e Ferizajit" />
@@ -96,20 +98,7 @@ export default function MapPage() {
               <button className="mb glass" type="button" onClick={() => map.current.flyTo({ center: CONFIG.center, zoom: 15.8, pitch: is3D ? 60 : 0, bearing: is3D ? -20 : 0, duration: RM ? 0 : 1400 })}><Icon n="home" />Qendra</button>
             </div>
           )}
-          {st === 'ok' && pick && <>
-            <div className="cpin" aria-hidden="true"><svg viewBox="0 0 40 52"><path d="M20 51C20 51 4 31.5 4 19.5a16 16 0 0 1 32 0C36 31.5 20 51 20 51z" fill="#e11d48" stroke="#fff" strokeWidth="2.5"/><circle cx="20" cy="19" r="6.5" fill="#fff"/></svg><i /></div>
-            <div className="pickbar glass">
-              <b>Lëviz hartën derisa pini të jetë te problemi</b>
-              <small>{addr || '…'}</small>
-              <div className="pacts">
-                <button className="btn b-pri" type="button" onClick={confirmPick}><Icon n="check" />Konfirmo vendin</button>
-                <button className="btn b-soft" type="button" onClick={() => { const c = map.current.getCenter(); openSV(c.lat, c.lng, addr || 'Vendi i zgjedhur'); }}><Icon n="sv" />Street View</button>
-                <button className="btn b-soft" type="button" onClick={endPick}>Anulo</button>
-              </div>
-            </div>
-          </>}
-          {st === 'ok' && !pick && <button className="btn b-pri reph" type="button" onClick={startPick}><Icon n="plus" />Raporto këtu</button>}
-          {st === 'ok' && reps && !pick && <div className="lgd glass"><span style={{ ['--c' as string]: '#5a6fd8' }}><i />E pranuar</span><span style={{ ['--c' as string]: '#d4a017' }}><i />Në proces</span><span style={{ ['--c' as string]: '#2f9e6e' }}><i />E zgjidhur</span></div>}
+          {st === 'ok' && reps && <div className="lgd glass"><span style={{ ['--c' as string]: '#5a6fd8' }}><i />E pranuar</span><span style={{ ['--c' as string]: '#d4a017' }}><i />Në proces</span><span style={{ ['--c' as string]: '#2f9e6e' }}><i />E zgjidhur</span></div>}
           {(st === 'fail' || st === 'webgl') && (
             <div className="mfb gridbg">
               <span className="lbl">Harta</span>
@@ -120,7 +109,7 @@ export default function MapPage() {
           )}
         </div>
         <div className="tips">
-          <div><Icon n="hand" /><span><b>Raporto këtu</b>Pini qëndron në mes: lëviz hartën derisa të jetë te problemi, pastaj «Konfirmo vendin».</span></div>
+          <div><Icon n="hand" /><span><b>Prek hartën</b>Del një pin. Prek pinin për «Lajmëro problem këtu» ose «Street View».</span></div>
           <div><Icon n="rotate" /><span><b>Lëviz me një gisht</b>Rrotullo dhe zmadho me dy gishta, ose me butonat në të djathtë.</span></div>
           <div><Icon n="pin" /><span><b>Pinet me ngjyra</b>Blu e pranuar, portokalli në proces, jeshile e zgjidhur.</span></div>
         </div>

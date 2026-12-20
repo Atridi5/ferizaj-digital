@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { EMERGENCY } from '../lib/data';
 import { isEmail, toast, XMAS, RM } from '../lib/util';
 import { getLang, setLang } from '../lib/i18n';
+import { Bell } from './Bell';
 
 const NAV: [string, string, string, string][] = [
   ['ballina', 'Ballina', 'home', '#141416'], ['harta', 'Harta 3D', 'layers', '#0891b2'], ['lajmero', 'Lajmëro problem', 'plus', '#f43f5e'],
@@ -37,7 +38,6 @@ function AccountButton() {
           <a role="menuitem" href="#shoket"><Icon n="users" />Shokët</a>
           <a role="menuitem" href="#lagjet"><Icon n="home" />Grupi i lagjes</a>
           <button role="menuitem" type="button" onClick={() => setDlg({ k: 'editProfile' })}><Icon n="edit" />Ndrysho profilin</button>
-          <button role="menuitem" type="button" onClick={() => setDlg({ k: 'notify' })}><Icon n="mega" />Njoftimet në telefon</button>
           {isAdmin && <a role="menuitem" href="#admin"><Icon n="shield" />Paneli i administratorit</a>}
           <button role="menuitem" type="button" onClick={async () => { await supabase.auth.signOut(); toast('Dole nga llogaria.'); }}><Icon n="logout" />Dil</button>
         </div>
@@ -64,6 +64,7 @@ export function Header({ route }: { route: string }) {
           <div className="hacts">
             <a className="btn b-pri cta" href="#lajmero"><Icon n="plus" />Lajmëro</a>
             <button className="hib hsb" type="button" aria-label="Kërko" onClick={openSearch}><Icon n="search" /></button>
+            <Bell />
             <button className="lang" type="button" data-notr onClick={() => setLang(getLang() === 'en' ? 'sq' : 'en')} aria-label={getLang() === 'en' ? 'Shqip' : 'English'}>{getLang() === 'en' ? 'SQ' : 'EN'}</button>
             {user && <a className="hib" href="#mesazhet" aria-label={`Mesazhet${unread ? `, ${unread} të palexuara` : ''}`}><Icon n="chat" />{unread > 0 && <span className="badge-n">{unread > 9 ? '9+' : unread}</span>}</a>}
             <AccountButton />
@@ -93,7 +94,6 @@ function Drawer({ route, onClose }: { route: string; onClose: () => void }) {
             <a href="#mesazhet" aria-current={route === 'mesazhet' ? 'page' : undefined}><span className="dic"><Icon n="chat" /></span>Mesazhet</a>
           </>}
         </nav>
-        <button className="dwlang" type="button" onClick={() => { onClose(); setDlg({ k: 'notify' }); }}><span className="dic"><Icon n="bell" /></span>Njoftimet në telefon</button>
         <button className="dwlang" type="button" data-notr onClick={() => setLang(getLang() === 'en' ? 'sq' : 'en')}><span className="dic"><Icon n="globe" /></span>{getLang() === 'en' ? 'Shqip' : 'English'}</button>
         <div className="dwem"><b>Numrat e emergjencës</b><div>{EMERGENCY.map(([n, t]) => <span key={t}>{n.replace(' e përgjithshme', '')} <strong>{t}</strong></span>)}</div></div>
       </div>

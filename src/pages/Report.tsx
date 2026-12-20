@@ -10,6 +10,7 @@ import { photon, nomSearch, lookupGeo, reverse, longestLine, gbox, showSel, type
 import { RCAT } from '../lib/data';
 import { supabase } from '../lib/supabase';
 import { fromRow, uploadReportPhoto } from '../lib/db';
+import { followReport } from '../lib/push';
 import { RM, toast, rel, shrink, distKm, isIOS, inFrame } from '../lib/util';
 
 const PIN_SVG = '<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 42s14-13.4 14-24.5A14 14 0 0 0 3 17.5C3 28.6 17 42 17 42z" fill="#141416" stroke="#fff" stroke-width="3"/><circle cx="17" cy="17" r="5.5" fill="#b08d57"/></svg>';
@@ -22,6 +23,7 @@ export default function Report() {
   const [sat, setSatS] = useState(true);
   const [pin, setPinS] = useState<{ lng: number; lat: number; acc?: number } | null>(null);
   const [loc, setLoc] = useState(''); const autoLoc = useRef(true); const hood = useRef('');
+  const [follow, setFollow] = useState(false);
   const [ac, setAc] = useState<{ open: boolean; hits: Place[]; act: number; msg?: string }>({ open: false, hits: [], act: 0 });
   const [cat, setCat] = useState(RCAT[0].k);
   const [desc, setDesc] = useState('');
@@ -143,6 +145,7 @@ export default function Report() {
       if (error || !data) throw error;
       if (name.trim() || tel.trim()) await supabase.from('report_contacts').insert({ report_id: data.id, name: name.trim(), phone: tel.trim() });
       const r = fromRow(data); setReports(x => [r, ...x]); setDone(r.id);
+      followReport(r.dbid).then(ok => setFollow(ok)).catch(() => {});
       setDesc(''); setPhotos([]); setName(''); setTel(''); setLoc(''); autoLoc.current = true; hood.current = ''; setPinS(null); mk.current?.remove(); mk.current = null;
       if (map.current) showSel(map.current, null);
       top.current?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
@@ -164,10 +167,10 @@ export default function Report() {
               <div className="okc"><Icon n="check" /></div>
               <h2>Faleminderit!</h2>
               <p>Raportimi u regjistrua me kodin <b>{done}</b>. Administratori e verifikon dhe pastaj e ndjek deri sa të zgjidhet.</p>
+              {follow && <p className="okm"><Icon n="bell" /> Do të marrësh njoftim kur ndryshon statusi.</p>}
               <div className="acts">
                 <button className="btn b-pri" type="button" onClick={() => openReport(done)}>Shiko raportimin</button>
                 {reports.find(r => r.id === done)?.lng != null && <button className="btn b-soft" type="button" onClick={() => focusRep(done)}>Në hartën 3D</button>}
-                <button className="btn b-soft" type="button" onClick={() => setDlg({ k: 'notify', reportId: reports.find(r => r.id === done)?.dbid })}>Më njofto për statusin</button>
                 <button className="btn b-soft" type="button" onClick={() => setDone(null)}>Raporto tjetër</button>
               </div>
             </div>
@@ -201,7 +204,7 @@ export default function Report() {
                 <div className="pbar">
                   <button className="chip" type="button" disabled={gps.busy} onClick={locate}><Icon n="gps" /><span className="gl">{gps.busy ? 'Duke gjetur…' : 'Vendndodhja ime'}</span></button>
                   {tab === 'map' && mapSt === 'ok' && <button className="chip" type="button" aria-pressed={sat} onClick={() => { setSat(map.current, !sat); setSatS(!sat); }}><Icon n="globe" />Satelit</button>}
-                  <span className="xy">{pin ? `Pini: ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}${pin.acc ? ` · ±${pin.acc < 1000 ? pin.acc + ' m' : (pin.acc / 1000).toFixed(1) + ' km'}` : ''}` : 'Asnjë pin ende'}</span>
+                  <span className="xy">{pin ? `✓ Pini u vendos${pin.acc ? ` · saktësia ±${pin.acc < 1000 ? pin.acc + ' m' : (pin.acc / 1000).toFixed(1) + ' km'}` : ''}` : 'Asnjë pin ende'}</span>
                 </div>
                 {gps.help && <div className="gpsh" role="alert"><Icon n="info" /><div><b>{gps.help[0]}</b><span>{gps.help[1]}</span></div><button type="button" aria-label="Mbyll këshillën" onClick={() => setGps({ busy: false })}><Icon n="x" /></button></div>}
               </fieldset>
