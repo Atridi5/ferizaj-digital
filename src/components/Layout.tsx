@@ -6,11 +6,14 @@ import { GlobalSearch } from './Search';
 import { supabase } from '../lib/supabase';
 import { EMERGENCY } from '../lib/data';
 import { isEmail, toast, XMAS, RM } from '../lib/util';
+import { getLang, setLang } from '../lib/i18n';
 
 const NAV: [string, string, string, string][] = [
   ['ballina', 'Ballina', 'home', '#141416'], ['harta', 'Harta 3D', 'layers', '#0891b2'], ['lajmero', 'Lajmëro problem', 'plus', '#f43f5e'],
   ['raportimet', 'Raportimet', 'photo', '#f59e0b'], ['njoftime', 'Njoftime', 'mega', '#7c3aed'], ['ngjarje', 'Ngjarje', 'cal', '#16a34a'],
-  ['bizneset', 'Bizneset', 'shop', '#ea580c'], ['sherbime', 'Shërbime', 'doc', '#0f766e'], ['sponsore', 'Sponsorët', 'star', '#db2777'],
+  ['bizneset', 'Bizneset', 'shop', '#ea580c'], ['oferta', 'Ofertat e javës', 'star', '#b08d57'], ['pune', 'Punë në Ferizaj', 'doc', '#1f2a44'],
+  ['sondazhe', 'Sondazhe', 'check', '#5b4b8a'], ['humbura', 'Të humbura e të gjetura', 'search', '#c8102e'], ['transporti', 'Autobusët dhe treni', 'dir', '#0891b2'],
+  ['lagjet', 'Grupet e lagjeve', 'users', '#2f5d62'], ['sherbime', 'Shërbime dhe farmacitë', 'doc', '#0f766e'], ['sponsore', 'Sponsorët', 'heart', '#db2777'],
 ];
 
 function AccountButton() {
@@ -32,7 +35,9 @@ function AccountButton() {
           <a role="menuitem" href={profile ? `#profili/${profile.username}` : '#profili'}><Icon n="user" />Profili im</a>
           <a role="menuitem" href="#mesazhet"><Icon n="chat" />Mesazhet{unread > 0 && <span className="n">{unread}</span>}</a>
           <a role="menuitem" href="#shoket"><Icon n="users" />Shokët</a>
+          <a role="menuitem" href="#lagjet"><Icon n="home" />Grupi i lagjes</a>
           <button role="menuitem" type="button" onClick={() => setDlg({ k: 'editProfile' })}><Icon n="edit" />Ndrysho profilin</button>
+          <button role="menuitem" type="button" onClick={() => setDlg({ k: 'notify' })}><Icon n="mega" />Njoftimet në telefon</button>
           {isAdmin && <a role="menuitem" href="#admin"><Icon n="shield" />Paneli i administratorit</a>}
           <button role="menuitem" type="button" onClick={async () => { await supabase.auth.signOut(); toast('Dole nga llogaria.'); }}><Icon n="logout" />Dil</button>
         </div>
@@ -52,10 +57,11 @@ export function Header({ route }: { route: string }) {
           <a className="logo" href="#ballina" aria-label="Ferizaj Digital, ballina"><Logo /><span>Ferizaj Digital<small>Portali qytetar</small></span></a>
           <GlobalSearch />
           <nav id="hnav" aria-label="Menyja kryesore">
-            {NAV.filter(n => !['ballina', 'lajmero', 'sherbime', 'sponsore'].includes(n[0])).map(([k, v]) => <a key={k} href={'#' + k} aria-current={route === k ? 'page' : undefined}>{v}</a>)}
+            {NAV.filter(n => ['harta', 'raportimet', 'njoftime', 'ngjarje', 'bizneset'].includes(n[0])).map(([k, v]) => <a key={k} href={'#' + k} aria-current={route === k ? 'page' : undefined}>{v}</a>)}
           </nav>
           <div className="hacts">
             <a className="btn b-pri cta" href="#lajmero"><Icon n="plus" />Lajmëro</a>
+            <button className="lang" type="button" data-notr onClick={() => setLang(getLang() === 'en' ? 'sq' : 'en')} aria-label={getLang() === 'en' ? 'Shqip' : 'English'}>{getLang() === 'en' ? 'SQ' : 'EN'}</button>
             {user && <a className="hib" href="#mesazhet" aria-label={`Mesazhet${unread ? `, ${unread} të palexuara` : ''}`}><Icon n="chat" />{unread > 0 && <span className="badge-n">{unread > 9 ? '9+' : unread}</span>}</a>}
             <AccountButton />
             <button id="menuBtn" type="button" aria-label="Hap menunë" aria-haspopup="dialog" onClick={() => setDw(true)}><Icon n="menu" /></button>
@@ -84,6 +90,7 @@ function Drawer({ route, onClose }: { route: string; onClose: () => void }) {
             <a href="#mesazhet" aria-current={route === 'mesazhet' ? 'page' : undefined}><span className="dic"><Icon n="chat" /></span>Mesazhet</a>
           </>}
         </nav>
+        <button className="dwlang" type="button" data-notr onClick={() => setLang(getLang() === 'en' ? 'sq' : 'en')}><span className="dic"><Icon n="globe" /></span>{getLang() === 'en' ? 'Shqip' : 'English'}</button>
         <div className="dwem"><b>Numrat e emergjencës</b><div>{EMERGENCY.map(([n, t]) => <span key={t}>{n.replace(' e përgjithshme', '')} <strong>{t}</strong></span>)}</div></div>
       </div>
     </dialog>
@@ -120,8 +127,8 @@ export function Footer() {
         </div>
         <div className="fcols">
           <div><a className="logo" href="#ballina"><Logo /><span>Ferizaj Digital<small>Portali qytetar</small></span></a><p>Platformë e pavarur qytetare për Ferizajin. Nuk është faqja zyrtare e Komunës së Ferizajt.</p></div>
-          <div><h4>Për qytetarët</h4><a href="#lajmero">Lajmëro problem</a><a href="#raportimet">Raportimet</a><a href="#harta">Harta 3D</a><a href="#njoftime">Njoftime</a><a href="#ngjarje">Ngjarje</a><a href="#shoket">Shokët</a></div>
-          <div><h4>Për bizneset</h4><a href="#bizneset">Udhëzuesi i bizneseve</a><a href="#sponsore">Bëhu sponsor</a><a href="#sherbime">Shërbime</a></div>
+          <div><h4>Për qytetarët</h4><a href="#lajmero">Lajmëro problem</a><a href="#raportimet">Raportimet</a><a href="#harta">Harta 3D</a><a href="#njoftime">Njoftime</a><a href="#ngjarje">Ngjarje</a><a href="#sondazhe">Sondazhe</a><a href="#humbura">Të humbura</a><a href="#transporti">Autobusët dhe treni</a><a href="#lagjet">Grupet e lagjeve</a></div>
+          <div><h4>Për bizneset</h4><a href="#bizneset">Udhëzuesi i bizneseve</a><a href="#oferta">Ofertat e javës</a><a href="#pune">Punë në Ferizaj</a><a href="#sponsore">Bëhu sponsor</a><a href="#sherbime">Shërbime</a></div>
           <div><h4>Emergjenca</h4>{EMERGENCY.map(([n, t]) => <a key={t} href={'tel:' + t}>{n.replace(' e përgjithshme', '')} {t}</a>)}</div>
         </div>
         <div className="legal"><span>© {new Date().getFullYear()} Ferizaj Digital</span><span>Ferizaj, Kosovë · <a href="/privatesia.html">Politika e privatësisë</a> · <a href="/kushtet.html">Kushtet e përdorimit</a> · <a href="#admin">Paneli i administratorit</a></span></div>

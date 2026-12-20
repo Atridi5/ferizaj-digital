@@ -7,6 +7,8 @@ import { StreetView } from './StreetView';
 import { supabase } from '../lib/supabase';
 import { CONFIG } from '../lib/config';
 import { BIZ, BC, bizPh, openNow, RS, STEPS, rcat, CAT, ECOL } from '../lib/data';
+import { pushSupported, isStandalone, getPrefs, subscribe, unsubscribe, canInstall, install, type PushPrefs } from '../lib/push';
+import { hoodKey } from '../lib/city';
 import { fmtDT, fmt, isEmail, toast, iso, RM, shrink } from '../lib/util';
 
 /* ---------- galeria me rrëshqitje ---------- */
@@ -311,6 +313,70 @@ function EditProfile() {
   );
 }
 
+function RealBizDialog({ b }: { b: any }) {
+  const { setDlg, openLightbox, openSV } = useApp();
+  const ph: string[] = b.photos || [];
+  const wa = (b.whatsapp || '').replace(/[^\d]/g, '').replace(/^0/, '383');
+  return (
+    <Modal onClose={() => setDlg(null)} label={b.name}>
+      <Gallery photos={ph} alt={`Foto e ${b.name}`} onOpen={k => openLightbox(ph, k)} empty={<div className="gph" style={{ ['--t' as string]: BC[b.category] || '#3d3d42' }}><Icon n="shop" /><span>{b.name}</span></div>} />
+      <div className="db">
+        <div className="dh"><span className="tag" style={{ ['--c' as string]: BC[b.category] || '#3d3d42' }}>{b.category}</span>{b.partner && <span className="pb" style={{ marginLeft: 0 }}>Partner</span>}{b.hours && (() => { const o = openNow(b.hours); return o === null ? null : <small className={o ? 'op' : ''}>{o ? 'Hapur tani' : 'Mbyllur tani'}</small>; })()}</div>
+        <h2>{b.name}</h2>{b.description && <p>{b.description}</p>}
+        <ul className="binfo">
+          {b.address && <li><Icon n="pin" /><span><small>Adresa</small><b>{b.address}</b></span></li>}
+          {b.hours && <li><Icon n="clock" /><span><small>Orari</small><b>{b.hours}</b></span></li>}
+        </ul>
+        {b.menu && <div className="menu"><h3>Menuja dhe çmimet</h3><pre>{b.menu}</pre></div>}
+        <div className="dacts">
+          {b.phone && <a className="btn b-pri" href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}><Icon n="phone" />Thirr</a>}
+          {wa && <a className="btn b-soft" href={`https://wa.me/${wa}`} target="_blank" rel="noopener"><Icon n="send" />WhatsApp</a>}
+          {b.lat != null && <a className="btn b-soft" href={`https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}`} target="_blank" rel="noopener"><Icon n="dir" />Si të shkoj</a>}
+          {b.lat != null && <button className="btn b-soft" type="button" onClick={() => openSV(b.lat, b.lng, b.name)}><Icon n="sv" />Street View</button>}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function NotifyDialog({ reportId }: { reportId?: number }) {
+  const { setDlg, profile } = useApp();
+  const [p, setP] = useState<PushPrefs>(() => { const x = getPrefs(); return { ...x, hood: x.hood || profile?.neighborhood || '' }; });
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [inst, setInst] = useState(canInstall());
+  useEffect(() => { const f = () => setInst(true); addEventListener('fd:installable', f); return () => removeEventListener('fd:installable', f); }, []);
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent), sup = pushSupported(), alone = isStandalone();
+  const on = async () => {
+    setErr(''); setBusy(true);
+    try { await subscribe({ all: p.all, hood: hoodKey(p.hood) }, reportId); setP(x => ({ ...x, on: true })); toast(reportId ? 'Do të njoftohesh kur ndryshon statusi.' : 'Njoftimet u aktivizuan.'); if (reportId) setDlg(null); }
+    catch (e: any) { setErr(e?.message === 'denied' ? 'E ke bllokuar lejen për njoftime. Lejoje te cilësimet e shfletuesit për këtë faqe dhe provo përsëri.' : 'Njoftimet nuk u aktivizuan. Provo përsëri pas pak.'); }
+    finally { setBusy(false); }
+  };
+  const off = async () => { setBusy(true); await unsubscribe(); setP(x => ({ ...x, on: false })); setBusy(false); toast('Njoftimet u çaktivizuan.'); };
+  return (
+    <Modal className="mdl adlg" onClose={() => setDlg(null)} label="Njoftimet në telefon"><div className="db">
+      <h2>{reportId ? 'Më njofto për këtë raportim' : 'Njoftimet në telefon'}</h2>
+      <p className="dmeta">{reportId ? 'Merr një njoftim kur raportimi yt kalon «Në proces» ose «E zgjidhur».' : 'Merr njoftim kur ka ndërprerje uji ose rryme, punime ose ngjarje të rëndësishme, edhe kur faqja është e mbyllur.'}</p>
+      {ios && !alone ? (
+        <div className="notice"><Icon n="info" /><span>Në iPhone, njoftimet punojnë vetëm kur faqja shtohet në ekran: shtyp <b>Shpërndaj</b> (katrori me shigjetë) → <b>Shto në ekranin bazë</b>, pastaj hape Ferizaj Digital nga ikona dhe kthehu këtu.</span></div>
+      ) : !sup ? <div className="notice"><Icon n="info" /><span>Ky shfletues nuk i mbështet njoftimet. Provo me Chrome ose Safari të përditësuar.</span></div> : <>
+        {!reportId && <>
+          <label className="tgl"><input type="checkbox" checked={p.all} onChange={e => setP(x => ({ ...x, all: e.target.checked }))} /><span><b>Njoftimet e qytetit</b><small>Ujë, rrymë, punime, ngjarje të mëdha</small></span></label>
+          <div className="f"><label htmlFor="nHood">Lagjja ime (për njoftimet e lagjes)</label><input id="nHood" maxLength={60} placeholder="P.sh. Dardania" value={p.hood} onChange={e => setP(x => ({ ...x, hood: e.target.value }))} /></div>
+        </>}
+        <p className="err" role="alert">{err}</p>
+        <div className="dacts" style={{ margin: 0 }}>
+          <button className="btn b-pri" type="button" disabled={busy} onClick={on}><Icon n="mega" />{p.on && !reportId ? 'Ruaj ndryshimet' : 'Aktivizo njoftimet'}</button>
+          {p.on && !reportId && <button className="btn b-soft" type="button" disabled={busy} onClick={off}>Çaktivizo</button>}
+        </div>
+      </>}
+      {!alone && !reportId && <div className="cmts" style={{ marginTop: 4 }}><h3>Ferizaj Digital si aplikacion</h3>
+        {inst ? <button className="btn b-soft" type="button" onClick={() => install().then(ok => ok && toast('Aplikacioni u instalua.'))}><Icon n="plus" />Instalo në telefon</button>
+          : <p className="cnote">{ios ? 'Safari → Shpërndaj → Shto në ekranin bazë.' : 'Te menyja e shfletuesit (⋮) zgjidh «Instalo aplikacionin» ose «Shto në ekranin bazë».'}</p>}
+      </div>}
+    </div></Modal>
+  );
+}
+
 export function Dialogs() {
   const { dlgStack } = useApp();
   return <>{dlgStack.map((d, n) => {
@@ -325,6 +391,8 @@ export function Dialogs() {
       case 'post': return <PostDialog key={key} kind={d.kind} />;
       case 'auth': return <AuthDialog key={key} why={d.why} mode={d.mode} />;
       case 'editProfile': return <EditProfile key={key} />;
+      case 'rbiz': return <RealBizDialog key={key} b={d.b} />;
+      case 'notify': return <NotifyDialog key={key} reportId={d.reportId} />;
     }
     return null;
   })}</>;

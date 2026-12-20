@@ -50,6 +50,21 @@ FAQET E PORTALIT (lidhjet)
 - [Mesazhet](#mesazhet): biseda private vetëm mes shokëve, në kohë reale; "Parë" tregon që u lexua.
 - Komentet: nën çdo raportim, njoftim dhe ngjarje (duhet llogari). Administratori mund t'i fshehë komentet që shkelin rregullat.
 - Rregullat: pa ofendime, spam, të dhëna personale të të tjerëve, fytyra ose targa që dallohen. Shiko /kushtet.html dhe /privatesia.html.
+- [Ofertat e javës](#oferta): zbritje nga bizneset; "Merr kuponin" e ruan kuponin në telefon. Bizneset shpallin oferta me llogari, pas miratimit.
+- [Punë në Ferizaj](#pune): vende pune me kontakt për aplikim; punëdhënësit i shpallin me llogari, pas miratimit.
+- [Sondazhe](#sondazhe): një votë për person (duhet llogari); rezultatet shfaqen pas votës, edhe sipas lagjeve.
+- [Të humbura dhe të gjetura](#humbura): posto me foto atë që humbe ose gjete (duhet llogari); pronari e shënon "U zgjidh".
+- [Autobusët dhe treni](#transporti): oraret e nisjeve dhe nisja e radhës. Në ballinë: "Nisjet e radhës".
+- [Grupet e lagjeve](#lagjet): bisedë për fqinjët e një lagjeje (duhet llogari); lagjen e vendos te profili.
+- Ballina ka edhe: motin dhe cilësinë e ajrit për Ferizajin, farmacinë kujdestare të sotme, nisjet e radhës, sondazhin e javës, ofertat dhe punët.
+- Farmacitë kujdestare të javës janë te [Shërbime](#sherbime) dhe në ballinë.
+- Vullnetarizmi: te [Ngjarje](#ngjarje), ngjarjet me kategorinë "Vullnetarizëm" kanë butonin "Bëhu vullnetar".
+- Pikët qytetare në profil: raportim 5, postim i publikuar 10, koment 2, vullnetarizëm 15. Distinktivë: Sy i qytetit, Zëri i lagjes, Vullnetar, Bashkëbisedues, Qytetar i shquar.
+- [Raportimet](#raportimet) ka "Renditjen e lagjeve": cila lagje ka më shumë probleme të zgjidhura këtë muaj.
+- Bizneset regjistrohen falas te [Bizneset](#bizneset) → "Regjistro biznesin" (foto, orar, menu, telefon, WhatsApp), pas miratimit.
+- Njoftimet në telefon: menyja e llogarisë → "Njoftimet në telefon" (ndërprerje, punime, ngjarje, lagjja jote); pas një raportimi: "Më njofto për statusin". Në iPhone duhet më parë Safari → Shpërndaj → Shto në ekranin bazë.
+- Aplikacioni: faqja instalohet si aplikacion (Chrome: menyja ⋮ → Instalo aplikacionin; iPhone: Shto në ekranin bazë).
+- Gjuha: butoni EN/SQ lart ndërron ndërfaqen në anglisht.
 - Paneli i administratorit: vetëm për administratorët.
 
 SHËRBIME DHE INFORMATA TË PËRGJITHSHME
@@ -68,17 +83,29 @@ async function live() {
   const today = new Date().toISOString().slice(0, 10);
   const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   try {
-    const [a, e, r] = await Promise.all([
+    const [a, e, r, ph, tl, po, jb, of] = await Promise.all([
       fetch(`${SB}/rest/v1/announcements?select=title,category,starts,ends,hours,body&status=eq.published&or=(ends.gte.${today},and(ends.is.null,starts.gte.${today}))&order=starts.asc&limit=15`, { headers: h }).then(x => x.json()),
       fetch(`${SB}/rest/v1/events?select=title,category,date,hours,place&status=eq.published&date=gte.${today}&date=lte.${in30}&order=date.asc&limit=20`, { headers: h }).then(x => x.json()),
       fetch(`${SB}/rest/v1/reports?select=status,category,location,title,created_at&verified=neq.rej&order=created_at.desc&limit=200`, { headers: h }).then(x => x.json()),
+      fetch(`${SB}/rest/v1/pharmacy_duty?select=day,name,address,phone,hours&day=gte.${today}&order=day.asc&limit=10`, { headers: h }).then(x => x.json()),
+      fetch(`${SB}/rest/v1/transit_lines?select=mode,name,stop,days,times&order=sort.asc&limit=30`, { headers: h }).then(x => x.json()),
+      fetch(`${SB}/rest/v1/polls?select=question,options,ends_at&status=eq.open&limit=5`, { headers: h }).then(x => x.json()),
+      fetch(`${SB}/rest/v1/jobs?select=title,company,kind,deadline,contact&status=eq.published&order=created_at.desc&limit=10`, { headers: h }).then(x => x.json()),
+      fetch(`${SB}/rest/v1/offers?select=business,title,discount,valid_until&status=eq.published&order=created_at.desc&limit=10`, { headers: h }).then(x => x.json()),
     ]);
+    const L = (v: unknown) => (Array.isArray(v) ? v : []) as any[];
+    const fP = L(ph).map(x => `- ${x.day}: ${x.name}${x.address ? ', ' + x.address : ''}${x.phone ? ', tel. ' + x.phone : ''}${x.hours ? ' (' + x.hours + ')' : ''}`).join('\n') || '- Nuk është shënuar.';
+    const DN: Record<string, string> = { daily: 'çdo ditë', weekdays: 'e hënë–e premte', weekends: 'fundjavë' };
+    const fT = L(tl).map(x => `- ${x.mode === 'train' ? 'Tren' : 'Autobus'} ${x.name}${x.stop ? ' (nga ' + x.stop + ')' : ''}, ${DN[x.days] || ''}: ${(x.times || []).join(', ')}`).join('\n') || '- Ende nuk ka orare në faqe.';
+    const fV = L(po).map(x => `- ${x.question} (${(x.options || []).join(' / ')})`).join('\n') || '- Asnjë.';
+    const fJ = L(jb).map(x => `- ${x.title}, ${x.company} (${x.kind}${x.deadline ? ', afati ' + x.deadline : ''})`).join('\n') || '- Asnjë.';
+    const fO = L(of).map(x => `- ${x.business}: ${x.title}${x.discount ? ' (' + x.discount + ')' : ''}${x.valid_until ? ', deri ' + x.valid_until : ''}`).join('\n') || '- Asnjë.';
     const st: Record<string, number> = {};
     (Array.isArray(r) ? r : []).forEach((x: any) => { st[x.status] = (st[x.status] || 0) + 1; });
     const fA = (Array.isArray(a) ? a : []).map((x: any) => `- ${x.title} (${x.category}; ${x.starts}${x.ends && x.ends !== x.starts ? '–' + x.ends : ''}${x.hours ? ', ' + x.hours : ''})${x.body ? ': ' + String(x.body).slice(0, 160) : ''}`).join('\n') || '- Asnjë njoftim aktiv.';
     const fE = (Array.isArray(e) ? e : []).map((x: any) => `- ${x.title} (${x.category}; ${x.date}${x.hours ? ' ' + x.hours : ''}${x.place ? ', ' + x.place : ''})`).join('\n') || '- Asnjë ngjarje e planifikuar.';
     const fR = (Array.isArray(r) ? r : []).slice(0, 6).map((x: any) => `- ${x.title} (${x.category}, ${x.location}, ${x.status})`).join('\n') || '- Asnjë.';
-    return `\n\nTË DHËNAT E FAQES TANI (sot është ${today})\nNjoftimet aktive dhe të ardhshme:\n${fA}\n\nNgjarjet në 30 ditët e ardhshme:\n${fE}\n\nRaportimet: ${Object.entries(st).map(([k, v]) => `${v} "${k}"`).join(', ') || 'asnjë'}.\nTë fundit:\n${fR}\n\nPërdor vetëm këto të dhëna për njoftimet, ngjarjet dhe raportimet; nëse diçka nuk është këtu, thuaj që nuk ka të dhëna në faqe.`;
+    return `\n\nTË DHËNAT E FAQES TANI (sot është ${today})\nNjoftimet aktive dhe të ardhshme:\n${fA}\n\nNgjarjet në 30 ditët e ardhshme:\n${fE}\n\nRaportimet: ${Object.entries(st).map(([k, v]) => `${v} "${k}"`).join(', ') || 'asnjë'}.\nTë fundit:\n${fR}\n\nFarmacitë kujdestare:\n${fP}\n\nOraret e transportit:\n${fT}\n\nSondazhet e hapura:\n${fV}\n\nPunët e fundit:\n${fJ}\n\nOfertat aktive:\n${fO}\n\nPërdor vetëm këto të dhëna për njoftimet, ngjarjet, raportimet, farmacitë, oraret, sondazhet, punët dhe ofertat; nëse diçka nuk është këtu, thuaj që nuk ka të dhëna në faqe dhe mos shpik.`;
   } catch { return ''; }
 }
 
@@ -95,7 +122,7 @@ Deno.serve(async req => {
     .map((m: any) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: String(m.text).slice(0, 2000) }] }));
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json({ error: 'bad' }, 400);
   const page = typeof body?.page === 'string' ? body.page.slice(0, 60) : '';
-  const sys = GUIDE + (await live()) + (page ? `\n\nQytetari ndodhet tani te faqja #${page}.` : '');
+  const sys = GUIDE + (await live()) + (page ? `\n\nQytetari ndodhet tani te faqja #${page}.` : '') + (body?.lang === 'en' ? '\n\nThe site is shown in English: answer in English (keep the link targets like (#lajmero) unchanged).' : '');
   const call = (thinking: boolean) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },

@@ -28,7 +28,7 @@ export const lookupGeo = (osm: string) =>
 export const reverse = (lat: number, lng: number) =>
   fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=sq`)
     .then(r => (r.ok ? r.json() : null))
-    .then(d => { if (!d) return ''; const a = d.address || {}; return [[a.road, a.house_number].filter(Boolean).join(' '), a.neighbourhood || a.suburb || a.quarter || a.village].filter(Boolean).join(', '); });
+    .then(d => { if (!d) return { label: '', hood: '' }; const a = d.address || {}; const hood = a.neighbourhood || a.suburb || a.quarter || a.village || ''; return { label: [[a.road, a.house_number].filter(Boolean).join(' '), hood].filter(Boolean).join(', '), hood }; });
 
 export const longestLine = (g: any) => !g ? null : g.type === 'LineString' ? g.coordinates : g.type === 'MultiLineString' ? g.coordinates.reduce((a: any[], b: any[]) => (b.length > a.length ? b : a), []) : null;
 const flat = (c: any): number[][] => (typeof c[0] === 'number' ? [c] : c.flatMap(flat));

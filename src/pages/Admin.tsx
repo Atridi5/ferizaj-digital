@@ -9,6 +9,7 @@ import { CAT, ECOL, STEPS } from '../lib/data';
 import { CONFIG } from '../lib/config';
 import { fmtDT, norm, toast, ago, flash } from '../lib/util';
 import type { Report, AnnRow, EvRow } from '../lib/types';
+import { DutyAdmin, TransitAdmin, ModerateAdmin, PollsAdmin, LostAdmin, PushAdmin, sendPush } from './AdminMore';
 
 const VLAB: Record<string, string> = { pending: 'Për verifikim', ok: 'Verifikuar', rej: 'Refuzuar' };
 const PST: Record<string, string> = { pending: 'Në pritje', published: 'Publikuar', rejected: 'Refuzuar' };
@@ -53,14 +54,14 @@ export default function Admin() {
   const err = () => toast('Ndryshimi nuk u ruajt. Provo përsëri.');
   const patchRep = async (r: Report, body: any) => { const { error } = await supabase.from('reports').update(body).eq('id', r.dbid); if (error) return err(); await load(); reload(); };
   const setVer = (r: Report, v: string) => patchRep(r, { verified: v }).then(() => toast(v === 'ok' ? 'Raportimi u verifikua.' : v === 'rej' ? 'Raportimi u refuzua dhe u fsheh.' : 'U kthye për verifikim.'));
-  const setSt = (r: Report, s: string) => { const i = STEPS.indexOf(s as any); const hh = r.hist.filter(x => STEPS.indexOf(x.s) <= i); if (!hh.some(x => x.s === s)) hh.push({ s: s as any, ts: Date.now() }); patchRep(r, { status: s, history: hh }).then(() => toast(`Statusi i ${r.id} u bë «${s}».`)); };
+  const setSt = (r: Report, s: string) => { const i = STEPS.indexOf(s as any); const hh = r.hist.filter(x => STEPS.indexOf(x.s) <= i); if (!hh.some(x => x.s === s)) hh.push({ s: s as any, ts: Date.now() }); patchRep(r, { status: s, history: hh }).then(() => { toast(`Statusi i ${r.id} u bë «${s}».`); if (s !== 'E pranuar') sendPush(s === 'E zgjidhur' ? 'Raportimi yt u zgjidh ✓' : 'Raportimi yt është në proces', `${r.t} (${r.id})`, '/#raportimet', { type: 'report', report_id: r.dbid }).catch(() => {}); }); };
   const delRep = async (r: Report) => { if (!confirm(`Ta fshij përgjithmonë raportimin ${r.id}?`)) return; const { error } = await supabase.from('reports').delete().eq('id', r.dbid); if (error) return err(); setReports(x => x.filter(y => y.id !== r.id)); load(); };
   const all = reps || [];
   const cnt = { pending: all.filter(r => r.v === 'pending').length };
   const list = all.filter(r => (aF === 'Të gjitha' || VLAB[r.v] === aF) && (!q || norm(`${r.id} ${r.t} ${r.d} ${r.l} ${r.c} ${r.name} ${r.tel}`).includes(norm(q.trim()))));
   const pend = [...ann, ...ev].filter(x => x.status === 'pending').length;
   const kpi: [string, string | number][] = [['Raportime', all.length], ['Për verifikim', cnt.pending], ['Në proces', all.filter(r => r.v !== 'rej' && r.s === 'Në proces').length], ['Të zgjidhura', all.filter(r => r.v !== 'rej' && r.s === 'E zgjidhur').length], ['Postime në pritje', pend], ['Qytetarë', users.length], ['Komente', cm.length], ['Abonentë', nl]];
-  const TABS: [string, string][] = [['r', `Raportimet${cnt.pending ? ` (${cnt.pending})` : ''}`], ['a', 'Njoftimet'], ['e', 'Ngjarjet'], ['c', 'Komentet'], ['u', 'Qytetarët'], ['s', `Sponsorët${sp.filter(x => !x.done).length ? ` (${sp.filter(x => !x.done).length})` : ''}`], ['k', 'Konfigurimi']];
+  const TABS: [string, string][] = [['r', `Raportimet${cnt.pending ? ` (${cnt.pending})` : ''}`], ['a', 'Njoftimet'], ['e', 'Ngjarjet'], ['p', 'Njoftim në telefon'], ['f', 'Farmacitë'], ['t', 'Transporti'], ['j', 'Punët'], ['o', 'Ofertat'], ['b', 'Bizneset'], ['v', 'Sondazhet'], ['l', 'Të humburat'], ['c', 'Komentet'], ['u', 'Qytetarët'], ['s', `Sponsorët${sp.filter(x => !x.done).length ? ` (${sp.filter(x => !x.done).length})` : ''}`], ['k', 'Konfigurimi']];
 
   return (
     <section className="page">
@@ -99,6 +100,14 @@ export default function Admin() {
           {tab === 'a' && <PostAdmin kind="ann" rows={ann} onChange={async () => { await load(); const { data } = await supabase.from('announcements').select('*').eq('status', 'published').order('starts', { ascending: false }).limit(300); setAnnRows((data as AnnRow[]) || []); }} />}
           {tab === 'e' && <PostAdmin kind="ev" rows={ev} onChange={async () => { await load(); const { data } = await supabase.from('events').select('*').eq('status', 'published').order('date', { ascending: true }).limit(300); setEvRows((data as EvRow[]) || []); }} />}
 
+          {tab === 'p' && <PushAdmin />}
+          {tab === 'f' && <DutyAdmin />}
+          {tab === 't' && <TransitAdmin />}
+          {tab === 'j' && <ModerateAdmin table="jobs" kind="vende pune" />}
+          {tab === 'o' && <ModerateAdmin table="offers" kind="oferta" />}
+          {tab === 'b' && <ModerateAdmin table="businesses" kind="biznese të regjistruara" />}
+          {tab === 'v' && <PollsAdmin />}
+          {tab === 'l' && <LostAdmin />}
           {tab === 'c' && <div className="alist2">{cm.length ? cm.map(c => (
             <article key={c.id} className="ar" style={{ gridTemplateColumns: 'auto minmax(0,1fr) auto', opacity: c.hidden ? .6 : 1 }}>
               <Avatar name={c.profiles?.full_name || c.profiles?.username} url={c.profiles?.avatar_url} size={40} id={c.user_id} />
@@ -168,6 +177,7 @@ function PostAdmin({ kind, rows, onChange }: { kind: 'ann' | 'ev'; rows: any[]; 
           </div>
           <div className="arc">
             {x.status === 'pending' && <><button className="btn b-pri" style={{ minHeight: 38, padding: '0 14px' }} type="button" onClick={() => st(x.id, 'published')}>Mirato</button><button className="lnk nob" type="button" onClick={() => st(x.id, 'rejected')}>Refuzo</button></>}
+            {isPub(x) && <button className="lnk" type="button" onClick={() => sendPush(x.title, [x.hours, x.place, (x.body || '').slice(0, 120)].filter(Boolean).join(' · '), kind === 'ann' ? '/#njoftime' : '/#ngjarje', { type: 'all' }).then(r => toast(`Njoftimi shkoi te ${r.sent} pajisje.`)).catch(() => toast('Njoftimi nuk u dërgua.'))}><Icon n="mega" />Në telefon</button>}
             <button className="lnk" type="button" onClick={() => { setF({ ...blank, ...x, ends: x.ends || '', body: x.body || '', hours: x.hours || '', place: x.place || '' }); flash(document.getElementById(`pf-${kind}`)); }}>Ndrysho</button>
             <button className="lnk nob" type="button" onClick={() => del(x.id)}>{sure === x.id ? 'Konfirmo fshirjen' : 'Fshi'}</button>
           </div>

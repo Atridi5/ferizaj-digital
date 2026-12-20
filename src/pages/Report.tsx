@@ -15,13 +15,13 @@ import { RM, toast, rel, shrink, distKm, isIOS, inFrame } from '../lib/util';
 const PIN_SVG = '<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 42s14-13.4 14-24.5A14 14 0 0 0 3 17.5C3 28.6 17 42 17 42z" fill="#141416" stroke="#fff" stroke-width="3"/><circle cx="17" cy="17" r="5.5" fill="#b08d57"/></svg>';
 
 export default function Report() {
-  const { reports, setReports, openReport, focusRep, pendingPin } = useApp();
+  const { reports, setReports, openReport, focusRep, pendingPin, setDlg } = useApp();
   const mapEl = useRef<HTMLDivElement>(null), map = useRef<any>(null), mk = useRef<any>(null), top = useRef<HTMLDivElement>(null);
   const [mapSt, setMapSt] = useState<'load' | 'ok' | 'fail'>('load');
   const [tab, setTab] = useState<'map' | 'sv'>('map');
   const [sat, setSatS] = useState(true);
   const [pin, setPinS] = useState<{ lng: number; lat: number; acc?: number } | null>(null);
-  const [loc, setLoc] = useState(''); const autoLoc = useRef(true);
+  const [loc, setLoc] = useState(''); const autoLoc = useRef(true); const hood = useRef('');
   const [ac, setAc] = useState<{ open: boolean; hits: Place[]; act: number; msg?: string }>({ open: false, hits: [], act: 0 });
   const [cat, setCat] = useState(RCAT[0].k);
   const [desc, setDesc] = useState('');
@@ -45,7 +45,7 @@ export default function Report() {
       } else mk.current.setLngLat([lng, lat]);
       if (!['map', 'drag', 'search'].includes(src)) m.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), 17.2), duration: RM ? 0 : 1000 });
     }
-    if (autoLoc.current) reverse(lat, lng).then(s => { if (s && autoLoc.current) setLoc(s); }).catch(() => {});
+    reverse(lat, lng).then(s => { hood.current = s.hood; if (s.label && autoLoc.current) setLoc(s.label); }).catch(() => {});
     if (src === 'sv') { toast('Pini u vendos nga Street View.'); setTab('map'); }
   };
 
@@ -138,12 +138,12 @@ export default function Report() {
       const now = Date.now();
       const { data, error } = await supabase.from('reports').insert({
         category: cat, title: d.length > 70 ? d.slice(0, 67).trim() + '…' : d, description: d, location: l || 'Pin në hartë',
-        lat: pin ? +pin.lat.toFixed(6) : null, lng: pin ? +pin.lng.toFixed(6) : null, photos: urls, history: [{ s: 'E pranuar', ts: now }],
+        lat: pin ? +pin.lat.toFixed(6) : null, lng: pin ? +pin.lng.toFixed(6) : null, photos: urls, history: [{ s: 'E pranuar', ts: now }], neighborhood: (hood.current || '').slice(0, 80),
       }).select().single();
       if (error || !data) throw error;
       if (name.trim() || tel.trim()) await supabase.from('report_contacts').insert({ report_id: data.id, name: name.trim(), phone: tel.trim() });
       const r = fromRow(data); setReports(x => [r, ...x]); setDone(r.id);
-      setDesc(''); setPhotos([]); setName(''); setTel(''); setLoc(''); autoLoc.current = true; setPinS(null); mk.current?.remove(); mk.current = null;
+      setDesc(''); setPhotos([]); setName(''); setTel(''); setLoc(''); autoLoc.current = true; hood.current = ''; setPinS(null); mk.current?.remove(); mk.current = null;
       if (map.current) showSel(map.current, null);
       top.current?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
     } catch { setErr('Raportimi nuk u dërgua. Kontrollo internetin dhe provo përsëri.'); }
@@ -167,6 +167,7 @@ export default function Report() {
               <div className="acts">
                 <button className="btn b-pri" type="button" onClick={() => openReport(done)}>Shiko raportimin</button>
                 {reports.find(r => r.id === done)?.lng != null && <button className="btn b-soft" type="button" onClick={() => focusRep(done)}>Në hartën 3D</button>}
+                <button className="btn b-soft" type="button" onClick={() => setDlg({ k: 'notify', reportId: reports.find(r => r.id === done)?.dbid })}>Më njofto për statusin</button>
                 <button className="btn b-soft" type="button" onClick={() => setDone(null)}>Raporto tjetër</button>
               </div>
             </div>

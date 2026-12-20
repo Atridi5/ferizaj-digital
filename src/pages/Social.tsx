@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import type { Profile } from '../lib/types';
 import { MON, fmt, fmtTime, ago, toast, go } from '../lib/util';
 import { CAT, ECOL } from '../lib/data';
+import { userStats, points, BADGES, type Stats } from '../lib/city';
 
 type Mini = Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url' | 'neighborhood'>;
 interface Fr { id: number; status: 'pending' | 'accepted'; requester: string; addressee: string; created_at: string; r: Mini; a: Mini }
@@ -72,6 +73,7 @@ export function ProfilePage({ param }: { param: string }) {
   const [p, setP] = useState<Profile | null | undefined>(undefined);
   const [friends, setFriends] = useState(0);
   const [posts, setPosts] = useState<any[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
   const uname = param || me?.username || '';
 
   useEffect(() => {
@@ -88,6 +90,7 @@ export function ProfilePage({ param }: { param: string }) {
       ]);
       if (dead) return;
       setFriends(c.count || 0);
+      userStats(data.id).then(s => { if (!dead) setStats(s); }).catch(() => {});
       setPosts([...(a.data || []).map(x => ({ ...x, k: 'ann' })), ...(e.data || []).map(x => ({ ...x, k: 'ev' }))]);
     })();
     return () => { dead = true; };
@@ -109,7 +112,8 @@ export function ProfilePage({ param }: { param: string }) {
             <p className="un">@{p.username}</p>
             {p.bio && <p className="bio">{p.bio}</p>}
             <div className="meta">{p.neighborhood && <span><Icon n="pin" />{p.neighborhood}, Ferizaj</span>}<span><Icon n="cal" />Anëtar që nga {MON[d.getMonth()]} {d.getFullYear()}</span></div>
-            <div className="pfstats"><div><b>{friends}</b><span>shokë</span></div><div><b>{posts.filter(x => x.status === 'published').length}</b><span>postime</span></div></div>
+            <div className="pfstats"><div><b>{stats ? points(stats) : '–'}</b><span>pikë qytetare</span></div><div><b>{friends}</b><span>shokë</span></div><div><b>{posts.filter(x => x.status === 'published').length}</b><span>postime</span></div></div>
+            {stats && <div className="badges">{BADGES.map(b => { const ok = b.ok(stats); return <span key={b.t} className={`bdg${ok ? ' on' : ''}`} title={`${b.t}: ${b.d}`}><Icon n={b.k} />{b.t}</span>; })}</div>}
             <div className="pfacts">
               {mine ? <>
                 <button className="btn b-pri" type="button" onClick={() => setDlg({ k: 'editProfile' })}><Icon n="edit" />Ndrysho profilin</button>

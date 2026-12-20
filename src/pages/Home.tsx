@@ -7,6 +7,11 @@ import { makeMap, prep3D, spinner } from '../lib/maps';
 import { drawPins } from '../components/MapPins';
 import { XMAS, NEW_YEAR, RM, inFrame, go } from '../lib/util';
 import { EMERGENCY } from '../lib/data';
+import { WeatherCard, PharmacyCard, TransitCard } from '../components/Widgets';
+import { PollCard } from '../components/PollCard';
+import { supabase } from '../lib/supabase';
+import { pollOpen, type Poll } from '../lib/city';
+import { fmt } from '../lib/util';
 
 declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
 
@@ -81,7 +86,34 @@ const QA: [string, string, string, string, string][] = [
   ['njoftime', 'mega', '#7c3aed', 'Njoftime', 'Ujë, rrymë, punime, vendime'],
   ['ngjarje', 'cal', '#16a34a', 'Ngjarje', 'Koncerte, sport, panaire'],
   ['bizneset', 'shop', '#ea580c', 'Bizneset', 'Restorante, farmaci, mjeshtër'],
+  ['oferta', 'star', '#b08d57', 'Ofertat', 'Zbritjet e javës'],
+  ['pune', 'doc', '#1f2a44', 'Punë', 'Vende pune në qytet'],
+  ['transporti', 'dir', '#0891b2', 'Autobusët', 'Nisjet e radhës'],
+  ['humbura', 'search', '#c8102e', 'Të humbura', 'Humbe apo gjete diçka?'],
+  ['sondazhe', 'check', '#5b4b8a', 'Sondazhe', 'Thuaj mendimin tënd'],
+  ['lagjet', 'users', '#2f5d62', 'Lagjet', 'Bisedo me fqinjët'],
 ];
+
+function HomeExtras() {
+  const [poll, setPoll] = useState<Poll | null>(null), [offers, setOffers] = useState<any[]>([]), [jobs, setJobs] = useState<any[]>([]);
+  useEffect(() => {
+    const t = new Date().toISOString().slice(0, 10);
+    supabase.from('polls').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(5).then(({ data }) => setPoll(((data as Poll[]) || []).find(pollOpen) || null));
+    supabase.from('offers').select('id,business,title,discount').eq('status', 'published').or(`valid_until.is.null,valid_until.gte.${t}`).order('created_at', { ascending: false }).limit(3).then(({ data }) => setOffers(data || []));
+    supabase.from('jobs').select('id,title,company,kind,deadline').eq('status', 'published').or(`deadline.is.null,deadline.gte.${t}`).order('created_at', { ascending: false }).limit(3).then(({ data }) => setJobs(data || []));
+  }, []);
+  return (
+    <div className="w sec" style={{ paddingBottom: 0 }}>
+      <div className="sh"><h2>Sot në Ferizaj</h2></div>
+      <div className="wgrid"><WeatherCard /><PharmacyCard /><TransitCard /></div>
+      {(poll || offers.length > 0 || jobs.length > 0) && <div className="wgrid" style={{ marginTop: 16 }}>
+        {poll && <div><div className="sh" style={{ marginBottom: 10 }}><h3 style={{ fontSize: 20 }}>Sondazhi i javës</h3><a href="#sondazhe">Të gjitha<Icon n="arrow" /></a></div><PollCard p={poll} compact /></div>}
+        {offers.length > 0 && <div className="wcard"><div className="wh"><b>Ofertat e javës</b><a className="lnk" href="#oferta">Të gjitha</a></div>{offers.map(o => <a key={o.id} className="mini2" href="#oferta"><span className="disc s">{o.discount || '%'}</span><span><b>{o.title}</b><small>{o.business}</small></span></a>)}</div>}
+        {jobs.length > 0 && <div className="wcard"><div className="wh"><b>Punë në Ferizaj</b><a className="lnk" href="#pune">Të gjitha</a></div>{jobs.map(j => <a key={j.id} className="mini2" href="#pune"><span className="dic" style={{ ['--t' as string]: '#1f2a44' }}><Icon n="doc" /></span><span><b>{j.title}</b><small>{j.company}{j.deadline ? ` · afati ${fmt(new Date(j.deadline + 'T00:00'))}` : ''}</small></span></a>)}</div>}
+      </div>}
+    </div>
+  );
+}
 
 export default function Home() {
   const { anns, evs, reports, loaded, setAssistantOpen } = useApp();
@@ -126,6 +158,8 @@ export default function Home() {
           <div><b>{loaded ? done : '–'}</b><span>raportime të zgjidhura</span></div>
         </div>
       </div>
+
+      <HomeExtras />
 
       <div className="w sec">
         <div className="h2col">

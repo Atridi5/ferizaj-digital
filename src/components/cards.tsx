@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Icon } from './Icon';
+import { supabase } from '../lib/supabase';
+import { toast } from '../lib/util';
 import { useApp } from '../state';
 import type { Ann, Ev, Report } from '../lib/types';
 import { CAT, ECOL, RS, BC, BIZ, bizPh, openNow, rcat } from '../lib/data';
@@ -27,6 +30,24 @@ export function AnnItem({ a }: { a: Ann }) {
   );
 }
 
+function Volunteer({ id }: { id: number }) {
+  const { user, requireAuth } = useApp();
+  const [n, setN] = useState<number | null>(null), [me, setMe] = useState(false);
+  const load = async () => {
+    const { count } = await supabase.from('event_signups').select('event_id', { count: 'exact', head: true }).eq('event_id', id);
+    setN(count || 0);
+    if (user) { const { data } = await supabase.from('event_signups').select('event_id').eq('event_id', id).eq('user_id', user.id).maybeSingle(); setMe(!!data); }
+  };
+  useEffect(() => { load(); }, [id, user?.id]); // eslint-disable-line
+  const go = () => requireAuth('Për t\'u regjistruar si vullnetar duhet llogari.', async () => {
+    const { data: { user: u } } = await supabase.auth.getUser(); if (!u) return;
+    if (me) await supabase.from('event_signups').delete().eq('event_id', id).eq('user_id', u.id);
+    else { const { error } = await supabase.from('event_signups').insert({ event_id: id }); if (!error) toast('Faleminderit! U regjistrove si vullnetar (+15 pikë).'); }
+    load();
+  });
+  return <button className={`btn ${me ? 'b-soft' : 'b-pri'} volb`} type="button" onClick={go}><Icon n="heart" />{me ? 'Je regjistruar' : 'Bëhu vullnetar'}{n ? ` · ${n}` : ''}</button>;
+}
+
 export function EvCard({ e }: { e: Ev }) {
   const { saved, toggleSave, openDetail } = useApp();
   const d = day(e.d), id = 'e' + e.id, on = saved.has(id);
@@ -40,6 +61,7 @@ export function EvCard({ e }: { e: Ev }) {
         <h3>{e.t}</h3>
         {e.b && <p className="evb">{e.b}</p>}
         <div className="meta">{e.p && <span><Icon n="pin" />{e.p}</span>}{e.h && <span><Icon n="clock" />{e.h}</span>}</div>
+        {e.c === 'Vullnetarizëm' && <Volunteer id={e.id} />}
         <div className="ef">
           <small>{rel(d)}</small>
           <span style={{ display: 'flex', gap: 6 }}>

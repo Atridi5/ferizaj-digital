@@ -22,6 +22,13 @@ const Social = () => import('./pages/Social');
 const ProfilePage = lazy(() => Social().then(m => ({ default: m.ProfilePage })));
 const FriendsPage = lazy(() => Social().then(m => ({ default: m.FriendsPage })));
 const MessagesPage = lazy(() => Social().then(m => ({ default: m.MessagesPage })));
+const City = () => import('./pages/City');
+const Jobs = lazy(() => City().then(m => ({ default: m.Jobs })));
+const Offers = lazy(() => City().then(m => ({ default: m.Offers })));
+const Polls = lazy(() => City().then(m => ({ default: m.Polls })));
+const LostFound = lazy(() => City().then(m => ({ default: m.LostFound })));
+const Transit = lazy(() => City().then(m => ({ default: m.Transit })));
+const Hoods = lazy(() => City().then(m => ({ default: m.Hoods })));
 
 function Shell() {
   const { route, param } = useRoute();
@@ -46,6 +53,12 @@ function Shell() {
       case 'profili': return <ProfilePage param={param} />;
       case 'shoket': return <FriendsPage />;
       case 'mesazhet': return <MessagesPage param={param} />;
+      case 'pune': return <Jobs />;
+      case 'oferta': return <Offers />;
+      case 'sondazhe': return <Polls />;
+      case 'humbura': return <LostFound />;
+      case 'transporti': return <Transit />;
+      case 'lagjet': return <Hoods param={param} />;
       default: return <Home />;
     }
   })();

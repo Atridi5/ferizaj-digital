@@ -9,7 +9,7 @@ export const fromRow = (x: any): Report => {
     id: 'FD-' + x.id, dbid: x.id, c: x.category, t: x.title, d: x.description || '', l: x.location || '',
     s: x.status || 'E pranuar', lat: x.lat ?? null, lng: x.lng ?? null, ts, photos: x.photos || [],
     hist: x.history && x.history.length ? x.history : [{ s: x.status || 'E pranuar', ts }],
-    v: x.verified || 'pending', name: c?.name || '', tel: c?.phone || '',
+    v: x.verified || 'pending', name: c?.name || '', tel: c?.phone || '', hood: x.neighborhood || '', by: x.created_by || null,
   };
 };
 export const isPub = (x: { status?: string }) => !x.status || x.status === 'published';

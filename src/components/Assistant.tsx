@@ -3,6 +3,7 @@ import { useApp } from '../state';
 import { supabase } from '../lib/supabase';
 import { Icon } from './Icon';
 import { store } from '../lib/util';
+import { getLang } from '../lib/i18n';
 
 interface M { role: 'user' | 'assistant'; text: string }
 const SUG = ['Si ta lajmëroj një gropë në rrugë?', 'Çfarë ngjarjesh ka këtë javë?', 'Si nxirret certifikata e lindjes?', 'Si shtoj shokë dhe shkruaj mesazhe?', 'A ka ndërprerje uji sot?', 'Numrat e emergjencës'];
@@ -35,7 +36,7 @@ export function Assistant() {
     const next = [...msgs, { role: 'user' as const, text: t.slice(0, 1500) }];
     setMsgs(next); setTxt(''); setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke('asistenti', { body: { messages: next.slice(-12), page: location.hash.slice(1) || 'ballina' } });
+      const { data, error } = await supabase.functions.invoke('asistenti', { body: { messages: next.slice(-12), page: location.hash.slice(1) || 'ballina', lang: getLang() } });
       if (error || !data?.text) throw error || new Error('empty');
       setMsgs(m => [...m, { role: 'assistant', text: data.text }]);
     } catch (e: any) {

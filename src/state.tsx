@@ -10,6 +10,7 @@ export const ROUTES: Record<string, string> = {
   ballina: 'Ballina', harta: 'Harta 3D', lajmero: 'Lajmëro problem', raportimet: 'Raportimet', njoftime: 'Njoftime',
   ngjarje: 'Ngjarje', bizneset: 'Bizneset', sherbime: 'Shërbime', sponsore: 'Sponsorët', admin: 'Paneli i administratorit',
   profili: 'Profili', shoket: 'Shokët', mesazhet: 'Mesazhet',
+  pune: 'Punë', oferta: 'Ofertat', sondazhe: 'Sondazhe', humbura: 'Të humbura', transporti: 'Transporti', lagjet: 'Lagjet',
 };
 const parse = () => {
   const h = decodeURIComponent(location.hash.slice(1));
@@ -32,6 +33,8 @@ type Dlg =
   | { k: 'detail'; kind: 'ann' | 'ev'; id: number }
   | { k: 'editProfile' }
   | { k: 'sv'; lat: number; lng: number; title?: string }
+  | { k: 'rbiz'; b: any }
+  | { k: 'notify'; reportId?: number }
   | null;
 
 interface Ctx {
