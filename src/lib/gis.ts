@@ -36,5 +36,5 @@ export async function renderGoogle(el: HTMLElement, onToken: (token: string, non
     context: text === 'signup_with' ? 'signup' : 'signin',
   });
   el.innerHTML = '';
-  g.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text, logo_alignment: 'center', width: Math.min(400, Math.max(220, Math.round(el.getBoundingClientRect().width || 320))), locale: 'sq' });
+  g.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text, logo_alignment: 'center', width: Math.min(400, Math.max(220, Math.round((el.closest('.db') as HTMLElement | null)?.clientWidth || el.getBoundingClientRect().width || 320) - 8)), locale: 'sq' });
 }
