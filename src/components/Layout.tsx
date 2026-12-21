@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { EMERGENCY } from '../lib/data';
 import { isEmail, toast, XMAS, RM } from '../lib/util';
 import { getLang, setLang } from '../lib/i18n';
+import { isStandalone } from '../lib/push';
 import { Bell } from './Bell';
 
 const NAV: [string, string, string, string][] = [
@@ -95,6 +96,7 @@ function Drawer({ route, onClose }: { route: string; onClose: () => void }) {
             <a href="#mesazhet" aria-current={route === 'mesazhet' ? 'page' : undefined}><span className="dic"><Icon n="chat" /></span>Mesazhet</a>
           </>}
         </nav>
+        {!isStandalone() && <button className="dwlang" type="button" onClick={() => { onClose(); dispatchEvent(new Event('fd:onboard')); }}><span className="dic"><Icon n="phone" /></span>Shto në ekranin bazë</button>}
         <button className="dwlang" type="button" data-notr onClick={() => setLang(getLang() === 'en' ? 'sq' : 'en')}><span className="dic"><Icon n="globe" /></span>{getLang() === 'en' ? 'Shqip' : 'English'}</button>
         <div className="dwem"><b>Numrat e emergjencës</b><div>{EMERGENCY.map(([n, t]) => <span key={t}>{n.replace(' e përgjithshme', '')} <strong>{t}</strong></span>)}</div></div>
       </div>

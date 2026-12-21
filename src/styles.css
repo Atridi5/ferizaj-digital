@@ -749,3 +749,26 @@ button.app{border:0;font:inherit;cursor:pointer}
 .cphp img{height:84px;border-radius:12px;object-fit:cover}
 .cphp .ib{position:relative;left:-36px;top:4px;background:#fff;width:28px;height:28px;min-height:0}
 .csend textarea{flex:1 1 0;min-width:0}.csend .camb{width:44px;height:44px}
+/* ===== v10: hapat e mirëseardhjes ===== */
+.ob .obc{gap:14px;padding-top:18px;animation:wlu .3s cubic-bezier(.2,.8,.2,1)}
+.obd{display:flex;gap:6px;justify-content:center}.obd i{width:7px;height:7px;border-radius:9px;background:var(--line);transition:width .2s}.obd i.on{width:22px;background:var(--ink)}
+.obh{display:flex;align-items:center;gap:14px}.obh small{display:block;color:var(--mut);margin-top:3px}
+.obt{display:block;font:700 22px/1.2 var(--hf)}.obt.c,.ob p.c{text-align:center}
+.obl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.obl li{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:var(--sf)}
+.obl li>span{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--bg))}
+.obl li>span svg{width:20px;height:20px}.obl b{display:block;font-size:15px}.obl small{color:var(--mut);font-size:13.5px}
+.obskip{justify-self:center;color:var(--mut);font-weight:600;padding:6px 12px}
+.obapp{display:grid;justify-items:center;gap:6px;margin-top:2px}.obapp img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 24px rgb(0 0 0/.18)}.obapp span{font-size:12.5px;font-weight:600}
+.obsteps{display:grid;gap:8px}
+.obsteps>div{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:var(--sf);font-size:15px;line-height:1.4}
+.obsteps em{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 14px/1 var(--bf,inherit);font-style:normal}
+.obsteps small{color:var(--mut)}
+.obk{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:8px;background:var(--bg);border:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.obk svg{color:#0a84ff}
+.obnote{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:16px;background:color-mix(in srgb,#0a84ff 9%,var(--bg));font-size:14.5px;line-height:1.45}.obnote svg{flex:none;width:20px;height:20px;color:#0a84ff;margin-top:1px}
+.obarrow{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0a84ff;color:#fff;box-shadow:0 6px 20px rgb(10 132 255/.5);animation:obb 1.2s ease-in-out infinite}
+.obarrow svg{color:#fff}
+.ob:has(.obarrow){padding-bottom:64px}
+@keyframes obb{50%{transform:translate(-50%,6px)}}
+@media (prefers-reduced-motion:reduce){.obarrow{animation:none}}
