@@ -45,7 +45,7 @@ export function AdminOverview({ reps, pendingPosts, pendingMod, comments, sponso
   ];
   const todo: [string, number, string, string][] = [
     ['Raportime për verifikim', pend, 'r', 'photo'], ['Njoftime e ngjarje në pritje', pendingPosts, 'a', 'mega'],
-    ['Punë dhe oferta në pritje', pendingMod, 'j', 'doc'], ['Kërkesa të reja sponsorësh', sponsorsNew, 's', 'star'],
+    ['Punë, oferta e biznese në pritje', pendingMod, 'j', 'doc'], ['Kërkesa të reja sponsorësh', sponsorsNew, 's', 'star'],
   ];
   const feed = useMemo(() => [
     ...reps.slice(0, 8).map(r => ({ ts: r.ts, ic: 'photo', t: `Raportim i ri: ${r.t}`, s: `${r.id} · ${r.l}`, k: 'r' })),

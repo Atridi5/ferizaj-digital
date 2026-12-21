@@ -74,31 +74,71 @@ export function TransitAdmin() {
   </div>;
 }
 
-/* ---------- punët, ofertat, bizneset: miratimi ---------- */
+/* ---------- punët, ofertat, bizneset: miratimi + detajet e plota ---------- */
+const FIELDS: Record<string, [string, string][]> = {
+  businesses: [['name', 'Emri'], ['category', 'Kategoria'], ['description', 'Përshkrimi'], ['address', 'Adresa'], ['phone', 'Telefoni'], ['whatsapp', 'WhatsApp'], ['hours', 'Orari'], ['menu', 'Menuja dhe çmimet']],
+  offers: [['business', 'Biznesi'], ['title', 'Oferta'], ['discount', 'Zbritja'], ['body', 'Detajet'], ['code', 'Kodi i kuponit'], ['valid_until', 'Vlen deri']],
+  jobs: [['title', 'Pozita'], ['company', 'Kompania'], ['kind', 'Lloji'], ['salary', 'Paga'], ['body', 'Përshkrimi'], ['contact', 'Kontakti për aplikim'], ['deadline', 'Afati']],
+};
+let usersCache: Promise<any[]> | null = null;
+const usersOnce = () => (usersCache ||= Promise.resolve(supabase.rpc('admin_users')).then(({ data }) => (data as any[]) || []));
+
+function ModDetail({ x, table, onClose, set, del }: { x: any; table: string; onClose: () => void; set: (id: number, o: any) => void; del: (id: number) => void }) {
+  const [who, setWho] = useState<any>(null);
+  useEffect(() => { if (x.created_by) usersOnce().then(l => setWho(l.find(u => u.id === x.created_by) || null)); }, [x.created_by]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
+  const photos: string[] = table === 'businesses' ? (x.photos || []) : x.photo ? [x.photo] : [];
+  const tel = (v: string) => v.replace(/[^\d+]/g, '');
+  return (
+    <div className="udet" role="dialog" aria-label="Detajet" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="udc">
+        <button className="ib uclose" type="button" aria-label="Mbyll" onClick={onClose}><Icon n="x" /></button>
+        <div className="udh" style={{ paddingRight: 40 }}><div><h3>{x.name || x.title}</h3><div className="ubs"><span className={`pst ${x.status}`}>{PST[x.status] || x.status}</span>{x.partner && <i className="ub adm">Partner</i>}</div></div></div>
+        {photos.length > 0 && <div className="mdph">{photos.map((u, i) => <a key={i} href={u} target="_blank" rel="noopener"><img src={u} alt={`Foto ${i + 1}`} /></a>)}</div>}
+        <dl className="udl">
+          {FIELDS[table].filter(([k]) => x[k]).map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{k === 'menu' ? <pre className="menu">{x[k]}</pre> : (k === 'phone' || k === 'whatsapp') ? <a href={k === 'phone' ? `tel:${tel(x[k])}` : `https://wa.me/${tel(x[k]).replace(/^0/, '383').replace(/^\+/, '')}`} target="_blank" rel="noopener">{x[k]}</a> : (k === 'valid_until' || k === 'deadline') ? fmt(x[k]) : String(x[k])}</dd></div>)}
+          {x.lat && x.lng && <div><dt>Vendndodhja</dt><dd><a href={`https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=18/${x.lat}/${x.lng}`} target="_blank" rel="noopener">Shiko në hartë</a></dd></div>}
+          <div><dt>Dërguar</dt><dd>{fmtDT(x.created_at)} ({ago(x.created_at)})</dd></div>
+          <div><dt>Nga</dt><dd>{who ? <>{who.full_name || who.username || '—'}<br /><a href={`mailto:${who.email}`}>{who.email}</a>{who.username && <> · <a href={`#profili/${who.username}`}>profili</a></>}</> : x.created_by ? '…' : '—'}</dd></div>
+          <div><dt>ID</dt><dd className="mono">{table}/{x.id}</dd></div>
+        </dl>
+        <div className="uac">
+          {x.status !== 'published' && <button className="btn b-pri" type="button" onClick={() => set(x.id, { status: 'published' })}><Icon n="check" />Mirato</button>}
+          {x.status !== 'rejected' && <button className="btn b-soft" type="button" onClick={() => set(x.id, { status: 'rejected' })}><Icon n="x" />{x.status === 'published' ? 'Hiqe nga faqja' : 'Refuzo'}</button>}
+          {table === 'businesses' && x.status === 'published' && <button className="btn b-soft" type="button" onClick={() => set(x.id, { partner: !x.partner })}><Icon n="star" />{x.partner ? 'Hiq «Partner»' : 'Bëje «Partner»'}</button>}
+          <button className="btn b-soft danger" type="button" onClick={() => { del(x.id); }}>Fshi</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ModerateAdmin({ table, kind }: { table: 'jobs' | 'offers' | 'businesses'; kind: string }) {
-  const [l, setL] = useState<any[] | null>(null);
+  const [l, setL] = useState<any[] | null>(null), [sel, setSel] = useState<number | null>(null);
   const load = useCallback(async () => { const { data } = await supabase.from(table).select('*').order('created_at', { ascending: false }).limit(300); setL((data || []).sort((a: any, b: any) => (b.status === 'pending' ? 1 : 0) - (a.status === 'pending' ? 1 : 0))); }, [table]);
   useEffect(() => { load(); }, [load]);
   const set = async (id: number, o: any) => { const { error } = await supabase.from(table).update(o).eq('id', id); if (error) toast('Nuk u ruajt.'); else { toast('U ruajt.'); load(); } };
-  const del = async (id: number) => { if (!confirm('Ta fshij?')) return; await supabase.from(table).delete().eq('id', id); load(); };
+  const del = async (id: number) => { if (!confirm('Ta fshij përgjithmonë?')) return; await supabase.from(table).delete().eq('id', id); setSel(null); load(); };
   if (!l) return <p className="cnote">Duke u ngarkuar…</p>;
-  return <div className="alist2">{l.length ? l.map(x => (
-    <article key={x.id} className="ar" style={{ gridTemplateColumns: x.photos?.[0] ? 'auto minmax(0,1fr) auto' : 'minmax(0,1fr) auto' }}>
-      {x.photos?.[0] && <img src={x.photos[0]} alt="" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 14 }} />}
-      <div className="arb">
-        <div className="arh"><b>{x.title || x.name}</b>{x.status !== 'published' && <span className={`pst ${x.status}`}>{PST[x.status]}</span>}{x.partner && <span className="pb" style={{ marginLeft: 0 }}>Partner</span>}</div>
-        <small>{table === 'jobs' ? `${x.company} · ${x.kind}${x.salary ? ' · ' + x.salary : ''} · ${x.contact}` : table === 'offers' ? `${x.business}${x.discount ? ' · ' + x.discount : ''}${x.code ? ' · kodi ' + x.code : ''}${x.valid_until ? ' · deri ' + x.valid_until : ''}` : `${x.category} · ${x.address} · ${x.phone}${x.whatsapp ? ' · WA ' + x.whatsapp : ''}`}</small>
-        {(x.body || x.description) && <small style={{ display: 'block', marginTop: 4 }}>{(x.body || x.description).slice(0, 240)}</small>}
-        <small>{ago(x.created_at)}</small>
-      </div>
-      <div className="arc">
-        {x.status !== 'published' && <button className="btn b-pri" style={{ minHeight: 38, padding: '0 14px' }} type="button" onClick={() => set(x.id, { status: 'published' })}>Mirato</button>}
-        {x.status !== 'rejected' && <button className="lnk nob" type="button" onClick={() => set(x.id, { status: 'rejected' })}>{x.status === 'published' ? 'Hiqe' : 'Refuzo'}</button>}
-        {table === 'businesses' && x.status === 'published' && <button className="lnk" type="button" onClick={() => set(x.id, { partner: !x.partner })}>{x.partner ? 'Hiq «Partner»' : 'Bëje «Partner»'}</button>}
-        <button className="lnk nob" type="button" onClick={() => del(x.id)}>Fshi</button>
-      </div>
-    </article>
-  )) : <p className="empty">Ende nuk ka {kind}.</p>}</div>;
+  const cover = (x: any) => (table === 'businesses' ? x.photos?.[0] : x.photo) || null;
+  const cur = sel != null ? l.find(x => x.id === sel) : null;
+  return <>
+    <div className="alist2">{l.length ? l.map(x => (
+      <article key={x.id} className="ar" style={{ gridTemplateColumns: cover(x) ? 'auto minmax(0,1fr) auto' : 'minmax(0,1fr) auto' }}>
+        {cover(x) && <button type="button" className="arimg" onClick={() => setSel(x.id)} aria-label="Shiko detajet"><img src={cover(x)} alt="" /></button>}
+        <div className="arb">
+          <div className="arh"><b>{x.title || x.name}</b>{x.status !== 'published' && <span className={`pst ${x.status}`}>{PST[x.status]}</span>}{x.partner && <span className="pb" style={{ marginLeft: 0 }}>Partner</span>}</div>
+          <small>{table === 'jobs' ? `${x.company} · ${x.kind}${x.salary ? ' · ' + x.salary : ''}` : table === 'offers' ? `${x.business}${x.discount ? ' · ' + x.discount : ''}${x.valid_until ? ' · deri ' + x.valid_until : ''}` : `${x.category || ''}${x.address ? ' · ' + x.address : ''}`}</small>
+          <small>{ago(x.created_at)}{table === 'businesses' && x.photos?.length ? ` · ${x.photos.length} foto` : ''}</small>
+        </div>
+        <div className="arc">
+          <button className="btn b-soft" style={{ minHeight: 38, padding: '0 14px' }} type="button" onClick={() => setSel(x.id)}><Icon n="eye" />Detajet</button>
+          {x.status !== 'published' && <button className="btn b-pri" style={{ minHeight: 38, padding: '0 14px' }} type="button" onClick={() => set(x.id, { status: 'published' })}>Mirato</button>}
+        </div>
+      </article>
+    )) : <p className="empty">Ende nuk ka {kind}.</p>}</div>
+    {cur && <ModDetail x={cur} table={table} onClose={() => setSel(null)} set={set} del={del} />}
+  </>;
 }
 
 /* ---------- sondazhet ---------- */

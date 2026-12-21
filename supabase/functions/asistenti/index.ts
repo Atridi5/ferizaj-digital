@@ -49,7 +49,8 @@ FAQET E PORTALIT (lidhjet)
 - [Mesazhet](#mesazhet): biseda private vetëm mes shokëve, në kohë reale; "Parë" tregon që u lexua.
 - Komentet: nën çdo raportim, njoftim dhe ngjarje (duhet llogari). Administratori mund t'i fshehë komentet që shkelin rregullat.
 - Rregullat: pa ofendime, spam, të dhëna personale të të tjerëve, fytyra ose targa që dallohen. Shiko /kushtet.html dhe /privatesia.html.
-- [Ofertat e javës](#oferta): zbritje nga bizneset; "Merr kuponin" e ruan kuponin në telefon. Bizneset shpallin oferta me llogari, pas miratimit.
+- [Bizneset](#bizneset): udhëzuesi i bizneseve të vërteta të Ferizajit (restorante, kafene, servise, dyqane…), me foto, orar, menu, telefon/WhatsApp dhe vendndodhje. Bizneset regjistrohen vetë me llogari («Regjistro biznesin», falas) dhe shfaqen pasi t'i miratojë administratori; partnerët dalin të parët. Për biznese përdor vetëm listën «Bizneset e regjistruara» më poshtë; mos shpik biznese, adresa apo numra.
+- [Ofertat e javës](#oferta): zbritje nga bizneset, mund të kenë foto prapa; "Merr kuponin" e ruan kuponin në telefon. Bizneset shpallin oferta me llogari (me foto opsionale), pas miratimit.
 - [Punë në Ferizaj](#pune): vende pune me kontakt për aplikim; punëdhënësit i shpallin me llogari, pas miratimit.
 - [Sondazhe](#sondazhe): një votë për person (duhet llogari); rezultatet shfaqen pas votës, edhe sipas lagjeve.
 - [Të humbura dhe të gjetura](#humbura): posto me foto atë që humbe ose gjete (duhet llogari); pronari e shënon "U zgjidh".
@@ -85,7 +86,7 @@ async function liveFetch() {
   const today = new Date().toISOString().slice(0, 10);
   const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   try {
-    const [a, e, r, ph, tl, po, jb, of] = await Promise.all([
+    const [a, e, r, ph, tl, po, jb, of, bz] = await Promise.all([
       fetch(`${SB}/rest/v1/announcements?select=title,category,starts,ends,hours,body&status=eq.published&or=(ends.gte.${today},and(ends.is.null,starts.gte.${today}))&order=starts.asc&limit=15`, { headers: h }).then(x => x.json()),
       fetch(`${SB}/rest/v1/events?select=title,category,date,hours,place&status=eq.published&date=gte.${today}&date=lte.${in30}&order=date.asc&limit=20`, { headers: h }).then(x => x.json()),
       fetch(`${SB}/rest/v1/reports?select=status,category,location,title,created_at&verified=neq.rej&order=created_at.desc&limit=200`, { headers: h }).then(x => x.json()),
@@ -94,6 +95,7 @@ async function liveFetch() {
       fetch(`${SB}/rest/v1/polls?select=question,options,ends_at&status=eq.open&limit=5`, { headers: h }).then(x => x.json()),
       fetch(`${SB}/rest/v1/jobs?select=title,company,kind,deadline,contact&status=eq.published&order=created_at.desc&limit=10`, { headers: h }).then(x => x.json()),
       fetch(`${SB}/rest/v1/offers?select=business,title,discount,valid_until&status=eq.published&order=created_at.desc&limit=10`, { headers: h }).then(x => x.json()),
+      fetch(`${SB}/rest/v1/businesses?select=name,category,address,hours,phone,partner&status=eq.published&order=partner.desc,created_at.desc&limit=40`, { headers: h }).then(x => x.json()),
     ]);
     const L = (v: unknown) => (Array.isArray(v) ? v : []) as any[];
     const fP = L(ph).map(x => `- ${x.day}: ${x.name}${x.address ? ', ' + x.address : ''}${x.phone ? ', tel. ' + x.phone : ''}${x.hours ? ' (' + x.hours + ')' : ''}`).join('\n') || '- Nuk është shënuar.';
@@ -102,12 +104,13 @@ async function liveFetch() {
     const fV = L(po).map(x => `- ${x.question} (${(x.options || []).join(' / ')})`).join('\n') || '- Asnjë.';
     const fJ = L(jb).map(x => `- ${x.title}, ${x.company} (${x.kind}${x.deadline ? ', afati ' + x.deadline : ''})`).join('\n') || '- Asnjë.';
     const fO = L(of).map(x => `- ${x.business}: ${x.title}${x.discount ? ' (' + x.discount + ')' : ''}${x.valid_until ? ', deri ' + x.valid_until : ''}`).join('\n') || '- Asnjë.';
+    const fB = L(bz).map(x => `- ${x.name} (${x.category}${x.address ? ', ' + x.address : ''}${x.hours ? ', ' + x.hours : ''}${x.phone ? ', tel. ' + x.phone : ''})${x.partner ? ' [Partner]' : ''}`).join('\n') || '- Ende nuk ka biznese të regjistruara.';
     const st: Record<string, number> = {};
     (Array.isArray(r) ? r : []).forEach((x: any) => { st[x.status] = (st[x.status] || 0) + 1; });
     const fA = (Array.isArray(a) ? a : []).map((x: any) => `- ${x.title} (${x.category}; ${x.starts}${x.ends && x.ends !== x.starts ? '–' + x.ends : ''}${x.hours ? ', ' + x.hours : ''})${x.body ? ': ' + String(x.body).slice(0, 160) : ''}`).join('\n') || '- Asnjë njoftim aktiv.';
     const fE = (Array.isArray(e) ? e : []).map((x: any) => `- ${x.title} (${x.category}; ${x.date}${x.hours ? ' ' + x.hours : ''}${x.place ? ', ' + x.place : ''})`).join('\n') || '- Asnjë ngjarje e planifikuar.';
     const fR = (Array.isArray(r) ? r : []).slice(0, 6).map((x: any) => `- ${x.title} (${x.category}, ${x.location}, ${x.status})`).join('\n') || '- Asnjë.';
-    return `\n\nTË DHËNAT E FAQES TANI (sot është ${today})\nNjoftimet aktive dhe të ardhshme:\n${fA}\n\nNgjarjet në 30 ditët e ardhshme:\n${fE}\n\nRaportimet: ${Object.entries(st).map(([k, v]) => `${v} "${k}"`).join(', ') || 'asnjë'}.\nTë fundit:\n${fR}\n\nFarmacitë kujdestare:\n${fP}\n\nOraret e transportit:\n${fT}\n\nSondazhet e hapura:\n${fV}\n\nPunët e fundit:\n${fJ}\n\nOfertat aktive:\n${fO}\n\nPërdor vetëm këto të dhëna për njoftimet, ngjarjet, raportimet, farmacitë, oraret, sondazhet, punët dhe ofertat; nëse diçka nuk është këtu, thuaj që nuk ka të dhëna në faqe dhe mos shpik.`;
+    return `\n\nTË DHËNAT E FAQES TANI (sot është ${today})\nNjoftimet aktive dhe të ardhshme:\n${fA}\n\nNgjarjet në 30 ditët e ardhshme:\n${fE}\n\nRaportimet: ${Object.entries(st).map(([k, v]) => `${v} "${k}"`).join(', ') || 'asnjë'}.\nTë fundit:\n${fR}\n\nFarmacitë kujdestare:\n${fP}\n\nOraret e transportit:\n${fT}\n\nSondazhet e hapura:\n${fV}\n\nPunët e fundit:\n${fJ}\n\nOfertat aktive:\n${fO}\n\nBizneset e regjistruara:\n${fB}\n\nPërdor vetëm këto të dhëna për njoftimet, ngjarjet, raportimet, farmacitë, oraret, sondazhet, punët, ofertat dhe bizneset; nëse diçka nuk është këtu, thuaj që nuk ka të dhëna në faqe dhe mos shpik.`;
   } catch { return ''; }
 }
 

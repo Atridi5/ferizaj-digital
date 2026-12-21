@@ -95,7 +95,7 @@ export function Offers() {
       <div className="w" style={{ paddingBottom: 'clamp(36px,6vw,64px)' }}>
         <div className="pcta"><div><b>Ke biznes?</b><p>Shpall një ofertë për qytetarët. Shfaqet pasi ta kontrollojë administratori.</p></div><button className="btn b-pri" type="button" onClick={() => requireAuth('Për të shpallur ofertë duhet llogari.', () => setForm(true))}><Icon n="plus" />Shpall ofertë</button></div>
         {l === null ? <Spinner /> : <div className="ogrid">{sorted.length ? sorted.map(o => (
-          <article key={o.id} className="offer">
+          <article key={o.id} className={`offer${o.photo ? ' ph' : ''}`} style={o.photo ? { ['--img' as string]: `url("${o.photo}")` } : undefined}>
             <div className="otop">{o.discount ? <span className="disc">{o.discount}</span> : <span className="disc" style={{ fontSize: 22 }}>Ofertë</span>}<small>{o.business}</small></div>
             <h3>{o.title}</h3>{o.body && <p>{o.body}</p>}
             <div className="meta">{o.valid_until && <span><Icon n="cal" />Vlen {until(o.valid_until)}</span>}</div>
@@ -111,12 +111,16 @@ export function Offers() {
 function OfferForm({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState({ business: '', title: '', body: '', discount: '', code: '', valid_until: '' });
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [ph, setPh] = useState<{ blob: Blob; url: string } | null>(null);
+  const pick = async (file?: File) => { if (!file) return; try { const blob = await shrink(file); setPh({ blob, url: URL.createObjectURL(blob) }); } catch { toast('Kjo foto nuk u lexua.'); } };
   const up = (o: Partial<typeof f>) => setF(s => ({ ...s, ...o }));
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (f.business.trim().length < 2 || f.title.trim().length < 3) return setErr('Plotëso biznesin dhe titullin e ofertës.');
     setBusy(true);
-    const { error } = await supabase.from('offers').insert({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])), valid_until: f.valid_until || null, status: 'pending' });
+    let photo: string | null = null;
+    if (ph) { try { photo = await uploadReportPhoto(ph.blob); } catch { setBusy(false); return setErr('Fotoja nuk u ngarkua. Provo një foto tjetër.'); } }
+    const { error } = await supabase.from('offers').insert({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])), valid_until: f.valid_until || null, photo, status: 'pending' });
     setBusy(false);
     if (error) return setErr('Nuk u dërgua. Provo përsëri.');
     onClose(); toast('Faleminderit! Oferta shfaqet pasi ta miratojë administratori.');
@@ -129,6 +133,10 @@ function OfferForm({ onClose }: { onClose: () => void }) {
           <div className="f"><label htmlFor="oD">Zbritja</label><input id="oD" maxLength={40} placeholder="P.sh. -20%" value={f.discount} onChange={e => up({ discount: e.target.value })} /></div></div>
         <div className="f"><label htmlFor="oT">Oferta *</label><input id="oT" maxLength={140} placeholder="P.sh. Pica e dytë falas çdo të martë" value={f.title} onChange={e => up({ title: e.target.value })} /></div>
         <div className="f"><label htmlFor="oX">Detajet</label><textarea id="oX" maxLength={600} value={f.body} onChange={e => up({ body: e.target.value })} /></div>
+        <div className="f"><label>Foto e ofertës (del prapa ofertës)</label>
+          {ph ? <div className="ophp" style={{ backgroundImage: `url("${ph.url}")` }}><button className="btn b-soft" type="button" onClick={() => setPh(null)}><Icon n="x" />Hiq foton</button></div>
+            : <label className="drop"><input className="sr" type="file" accept="image/*" onChange={e => pick(e.target.files?.[0])} /><Icon n="photo" /><b>Shto foto</b><span>Produkti, pjata ose lokali</span></label>}
+        </div>
         <div className="g2"><div className="f"><label htmlFor="oC">Kodi i kuponit</label><input id="oC" maxLength={40} placeholder="P.sh. FERIZAJ20" value={f.code} onChange={e => up({ code: e.target.value.toUpperCase() })} /></div>
           <div className="f"><label htmlFor="oV">Vlen deri</label><input id="oV" type="date" min={iso(new Date())} value={f.valid_until} onChange={e => up({ valid_until: e.target.value })} /></div></div>
         <p className="err" role="alert">{err}</p>

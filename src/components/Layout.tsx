@@ -12,7 +12,7 @@ import { Bell } from './Bell';
 const NAV: [string, string, string, string][] = [
   ['ballina', 'Ballina', 'home', '#141416'], ['harta', 'Harta 3D', 'layers', '#0891b2'], ['lajmero', 'Lajmëro problem', 'plus', '#f43f5e'],
   ['raportimet', 'Raportimet', 'photo', '#f59e0b'], ['njoftime', 'Njoftime', 'mega', '#7c3aed'], ['ngjarje', 'Ngjarje', 'cal', '#16a34a'],
-  ['oferta', 'Ofertat e javës', 'star', '#b08d57'], ['pune', 'Punë në Ferizaj', 'doc', '#1f2a44'],
+  ['bizneset', 'Bizneset', 'shop', '#ea580c'], ['oferta', 'Ofertat e javës', 'star', '#b08d57'], ['pune', 'Punë në Ferizaj', 'doc', '#1f2a44'],
   ['sondazhe', 'Sondazhe', 'check', '#5b4b8a'], ['humbura', 'Të humbura e të gjetura', 'search', '#c8102e'], ['transporti', 'Autobusët dhe treni', 'dir', '#0891b2'],
   ['lagjet', 'Grupet e lagjeve', 'users', '#2f5d62'], ['sherbime', 'Shërbime dhe farmacitë', 'doc', '#0f766e'], ['sponsore', 'Sponsorët', 'heart', '#db2777'],
 ];
@@ -59,7 +59,7 @@ export function Header({ route }: { route: string }) {
           <a className="logo" href="#ballina" aria-label="Ferizaj Digital, ballina"><Logo /><span>Ferizaj Digital<small>Portali qytetar</small></span></a>
           <GlobalSearch />
           <nav id="hnav" aria-label="Menyja kryesore">
-            {NAV.filter(n => ['harta', 'raportimet', 'njoftime', 'ngjarje'].includes(n[0])).map(([k, v]) => <a key={k} href={'#' + k} aria-current={route === k ? 'page' : undefined}>{v}</a>)}
+            {NAV.filter(n => ['harta', 'raportimet', 'njoftime', 'ngjarje', 'bizneset'].includes(n[0])).map(([k, v]) => <a key={k} href={'#' + k} aria-current={route === k ? 'page' : undefined}>{v}</a>)}
           </nav>
           {srch && <button className="hcancel" type="button" onClick={() => setSrch(false)}>Anulo</button>}
           <div className="hacts">
@@ -133,7 +133,7 @@ export function Footer() {
         <div className="fcols">
           <div><a className="logo" href="#ballina"><Logo /><span>Ferizaj Digital<small>Portali qytetar</small></span></a><p>Platformë e pavarur qytetare për Ferizajin. Nuk është faqja zyrtare e Komunës së Ferizajt.</p></div>
           <div><h4>Për qytetarët</h4><a href="#lajmero">Lajmëro problem</a><a href="#raportimet">Raportimet</a><a href="#harta">Harta 3D</a><a href="#njoftime">Njoftime</a><a href="#ngjarje">Ngjarje</a><a href="#sondazhe">Sondazhe</a><a href="#humbura">Të humbura</a><a href="#transporti">Autobusët dhe treni</a><a href="#lagjet">Grupet e lagjeve</a></div>
-          <div><h4>Për bizneset</h4><a href="#oferta">Ofertat e javës</a><a href="#pune">Punë në Ferizaj</a><a href="#sponsore">Bëhu sponsor</a><a href="#sherbime">Shërbime</a></div>
+          <div><h4>Për bizneset</h4><a href="#bizneset">Bizneset e Ferizajit</a><a href="#oferta">Ofertat e javës</a><a href="#pune">Punë në Ferizaj</a><a href="#sponsore">Bëhu sponsor</a><a href="#sherbime">Shërbime</a></div>
           <div><h4>Emergjenca</h4>{EMERGENCY.map(([n, t]) => <a key={t} href={'tel:' + t}>{n.replace(' e përgjithshme', '')} {t}</a>)}</div>
         </div>
         <div className="legal"><span>© {new Date().getFullYear()} Ferizaj Digital</span><span>Ferizaj, Kosovë · <a href="/privatesia.html">Politika e privatësisë</a> · <a href="/kushtet.html">Kushtet e përdorimit</a> · <a href="#admin">Paneli i administratorit</a></span></div>

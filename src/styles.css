@@ -714,3 +714,22 @@ button.app{border:0;font:inherit;cursor:pointer}
 .gjr a:hover{background:var(--sf)}.gjr a b{flex:1;font-size:16px}.gjr a small{color:var(--mut);font-size:12.5px}.gjr a .i:first-child{color:#0891b2}
 .gjm{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gjm a{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--sf);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
 .gjm a .i:last-child{margin-left:auto;width:15px;height:15px;opacity:.5}.gjm small{grid-column:1/-1;color:var(--mut);font-size:12px}
+
+/* ===== v8 ===== */
+/* Gjithmonë sfond i bardhë (pa modalitetin e errët të telefonit) */
+:root,:root[data-theme=dark]{color-scheme:light}
+/* Videoja: titulli i YouTube-it ("One day in Ferizaj") del lart në fillim; lojtari zgjatet lart e poshtë që ai shirit të mbetet jashtë pamjes */
+#vearly iframe{height:calc(max(100cqh,56.25cqw) + 260px);transform:translate(-50%,-50%) scale(1.06)}
+/* Ofertat me foto prapa */
+.offer.ph{position:relative;isolation:isolate;color:#fff;background:#141416;border-color:transparent;overflow:hidden}
+.offer.ph::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--img) center/cover no-repeat}
+.offer.ph::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgb(10 10 14/.25) 0%,rgb(10 10 14/.55) 45%,rgb(10 10 14/.88) 100%)}
+.offer.ph h3,.offer.ph p,.offer.ph small,.offer.ph .meta,.offer.ph .meta span{color:#fff}
+.offer.ph .disc{background:#fff;color:#141416}
+.offer.ph .coupon{background:rgb(255 255 255/.14);border-color:rgb(255 255 255/.4);color:#fff}
+.offer.ph .btn.b-pri{background:#fff;color:#141416}
+.ophp{display:flex;align-items:flex-end;justify-content:flex-end;min-height:150px;padding:10px;border-radius:16px;background:center/cover no-repeat var(--sf)}
+/* Admin: detajet */
+.arimg{padding:0;border:0;background:none;cursor:pointer}.arimg img{display:block;width:72px;height:72px;object-fit:cover;border-radius:14px}
+.mdph{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.mdph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+.udl pre.menu{margin:0;white-space:pre-wrap;font:inherit}

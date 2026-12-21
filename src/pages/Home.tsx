@@ -67,7 +67,7 @@ const QA: [string, string, string, string][] = [
   ['ngjarje', 'cal', '#16a34a', 'Ngjarje'],
   ['transporti', 'dir', '#0891b2', 'Autobusët'],
   ['sherbime', 'doc', '#0f766e', 'Shërbime'],
-  ['raportimet', 'photo', '#f59e0b', 'Raportimet'],
+  ['bizneset', 'shop', '#ea580c', 'Bizneset'],
   ['harta', 'layers', '#2563eb', 'Harta 3D'],
   ['', 'grid', '#55545a', 'Më shumë'],
 ];
@@ -104,8 +104,8 @@ export default function Home() {
           <HeroVideo />
           <div className="vshade" />
           <div className="hin">
-            <h1 className="sr">Ferizaj Digital</h1>
-            <p className="hlead">Qyteti yt, në një vend.</p>
+            <h1 className="htitle">Ferizaj <span>Digital</span></h1>
+            <p className="lead">Qyteti yt, në një vend.</p>
             <div className="hbtns">
               <a className="btn b-white" href="#lajmero"><Icon n="plus" />Lajmëro një problem</a>
               <button className="btn glassd" type="button" onClick={() => setAssistantOpen(true)}><Icon n="spark" />Pyet asistentin</button>

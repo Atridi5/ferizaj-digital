@@ -94,8 +94,7 @@ export function Businesses() {
   useEffect(() => { supabase.from('businesses').select('*').eq('status', 'published').order('partner', { ascending: false }).order('created_at', { ascending: false }).limit(300).then(({ data }) => setReal(data || [])); }, []);
   const match = (n: string, cat: string, a: string, d: string) => (c === 'Të gjitha' || cat === c) && (!q || norm(`${n} ${cat} ${a} ${d}`).includes(norm(q.trim())));
   const rl = real.filter(b => match(b.name, b.category, b.address, b.description));
-  const l = BIZ.map((b, i) => ({ b, i })).filter(({ b }) => match(b.n, b.c, b.a, b.d)).sort((a, b) => (b.b.p || 0) - (a.b.p || 0));
-  const cats = ['Të gjitha', ...new Set([...real.map(b => b.category), ...BIZ.map(b => b.c)])];
+  const cats = ['Të gjitha', ...new Set(real.map(b => b.category).filter(Boolean))];
   return (
     <section className="page">
       <PageHead crumb="Bizneset" title="Udhëzuesi i bizneseve"><p>Gjej shpejt restorante, farmaci, mjeshtër dhe servise në Ferizaj. Partnerët shfaqen të parët.</p></PageHead>
@@ -103,12 +102,11 @@ export function Businesses() {
         <div className="pcta"><div><b>Ke biznes në Ferizaj?</b><p>Regjistroje falas me foto, orar, menu dhe numër telefoni. Shfaqet pasi ta kontrollojë administratori.</p></div><button className="btn b-pri" type="button" onClick={() => requireAuth('Për të regjistruar biznesin duhet llogari.', () => setForm(true))}><Icon n="shop" />Regjistro biznesin</button></div>
         <div className="tools" style={{ marginTop: 0 }}>
           <div className="sbx" style={{ maxWidth: 480 }}><Icon n="search" /><label className="sr" htmlFor="bq">Kërko biznes</label><input id="bq" type="search" placeholder="Kërko sipas emrit ose shërbimit" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} /></div>
-          <span className="rcount" aria-live="polite" style={{ margin: 0 }}>{rl.length + l.length === 1 ? '1 biznes' : `${rl.length + l.length} biznese`}</span>
+          <span className="rcount" aria-live="polite" style={{ margin: 0 }}>{rl.length === 1 ? '1 biznes' : `${rl.length} biznese`}</span>
         </div>
-        <Chips list={cats} cur={c} onPick={setC} label="Kategoritë e bizneseve" />
+        {cats.length > 2 && <Chips list={cats} cur={c} onPick={setC} label="Kategoritë e bizneseve" />}
         {rl.length > 0 && <div className="biz" style={{ marginBottom: 24 }}>{rl.map(b => <RealBizCard key={b.id} b={b} onOpen={() => setDlg({ k: 'rbiz', b })} />)}</div>}
-        {l.length > 0 && <>{rl.length > 0 && <div className="sh"><h2 style={{ fontSize: 22 }}>Shembuj</h2></div>}<div className="biz">{l.map(({ i }) => <BizCard key={i} i={i} />)}</div><p className="smplnote">Bizneset me ilustrime janë shembull derisa bizneset e vërteta të regjistrohen.</p></>}
-        {!rl.length && !l.length && <p className="empty">Nuk u gjet asnjë biznes. Provo një fjalë tjetër.</p>}
+        {!rl.length && <p className="empty">{real.length ? 'Nuk u gjet asnjë biznes. Provo një fjalë tjetër.' : 'Ende nuk ka biznese të regjistruara. Bëhu i pari: regjistroje biznesin tënd falas.'}</p>}
         <div className="join"><div><h3>Do më shumë klientë?</h3><p>Me paketat e sponsorizimit, biznesi yt del në krye, me shenjën «Partner» dhe në ballinë.</p></div><a className="btn b-pri" href="#sponsore">Shiko paketat</a></div>
       </div>
       {form && <BizForm onClose={() => setForm(false)} />}
