@@ -781,3 +781,9 @@ button.app{border:0;font:inherit;cursor:pointer}
 .locp .lpb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .locp .lpb .btn{min-height:40px;padding:0 14px}
 .locp .lpok{display:flex;align-items:center;gap:6px;margin-top:6px;color:#2f9e6e;font-weight:600}.locp .lpok svg{width:16px;height:16px}
+/* ===== v12: butoni zyrtar i Google ===== */
+.gisw{position:relative;display:flex;justify-content:center;min-height:44px}
+.gisw[hidden]{display:none}
+.gis{display:flex;justify-content:center;width:100%;max-width:400px;min-height:44px}
+.gisblock{position:absolute;inset:0;z-index:2;background:transparent;border:0;cursor:pointer}
+.gisbusy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;border-radius:999px;background:rgb(255 255 255/.85);font-weight:600}

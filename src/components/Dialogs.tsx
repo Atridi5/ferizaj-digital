@@ -11,6 +11,7 @@ import { pushSupported, isStandalone, getPrefs, subscribe, unsubscribe, TOPICS, 
 import { hoodKey } from '../lib/city';
 import { fmtDT, fmt, isEmail, toast, iso, RM, shrink } from '../lib/util';
 import { PhotoPick, phUpload, type Ph } from './PhotoPick';
+import { renderGoogle } from '../lib/gis';
 import { store } from '../lib/util';
 
 /* ---------- galeria me rrëshqitje ---------- */
@@ -204,6 +205,22 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
   }, []);
   const up = (o: Partial<typeof f>) => setF(s => ({ ...s, ...o }));
   const [gBusy, setGBusy] = useState(false);
+  /* butoni zyrtar i Google (popup te ferizaj.digital); nëse nuk ngarkohet, mbetet butoni ynë me ridrejtim */
+  const gEl = useRef<HTMLDivElement>(null), [gis, setGis] = useState(false);
+  const modeRef = useRef(mode); modeRef.current = mode;
+  useEffect(() => {
+    if (!g || mode === 'recover' || !gEl.current) return;
+    let dead = false;
+    renderGoogle(gEl.current, async (token, nonce) => {
+      setGBusy(true); setErr('');
+      if (modeRef.current === 'up') store.set('fd-terms-pending', new Date().toISOString());
+      const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce });
+      setGBusy(false);
+      if (error) { store.del('fd-terms-pending'); setErr('Hyrja me Google nuk u krye. Provo përsëri.'); return; }
+      setDlg(null); toast('U kyçe me Google.');
+    }, mode === 'up' ? 'signup_with' : 'continue_with').then(() => { if (!dead) setGis(true); }, () => { if (!dead) setGis(false); });
+    return () => { dead = true; };
+  }, [g, mode]); // eslint-disable-line
   const google = async () => {
     if (gBusy) return;
     if (mode === 'up' && !terms) return setErr('Për të krijuar llogari duhet të pranosh Kushtet dhe Politikën e privatësisë.');
@@ -253,7 +270,14 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
         {mode === 'recover' ? <h2>Vendos fjalëkalim të ri</h2> : <>
           <h2>{mode === 'up' ? 'Krijo llogari' : 'Hyr në llogari'}</h2>
           <p className="dmeta">{why || 'Me llogari mund të shpallësh njoftime e ngjarje, të komentosh, të shtosh shokë dhe të shkruash mesazhe. Problemet në rrugë i lajmëron edhe pa llogari.'}</p>
-          {g && <><button className="btn gbtn" type="button" onClick={google} disabled={gBusy}><GoogleG />{gBusy ? 'Duke hapur Google…' : 'Vazhdo me Google'}</button><div className="orl">ose me email</div></>}
+          {g && <>
+            <div className="gisw" hidden={!gis}>
+              <div ref={gEl} className="gis" />
+              {mode === 'up' && !terms && <button className="gisblock" type="button" aria-label="Vazhdo me Google" onClick={() => setErr('Për të krijuar llogari me Google, prano më parë Kushtet dhe Politikën e privatësisë më poshtë.')} />}
+              {gBusy && <div className="gisbusy">Duke hyrë…</div>}
+            </div>
+            {!gis && <button className="btn gbtn" type="button" onClick={google} disabled={gBusy}><GoogleG />{gBusy ? 'Duke hapur Google…' : 'Vazhdo me Google'}</button>}
+            <div className="orl">ose me email</div></>}
           <div className="tabs" role="tablist" aria-label="Hyr ose regjistrohu">
             <button type="button" role="tab" aria-selected={mode === 'in'} onClick={() => { setMode('in'); setErr(''); setMsg(''); }}>Hyr</button>
             <button type="button" role="tab" aria-selected={mode === 'up'} onClick={() => { setMode('up'); setErr(''); setMsg(''); }}>Krijo llogari</button>
