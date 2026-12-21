@@ -6,6 +6,7 @@ import { AnnItem, EvCard, ReportCard, BizCard, annSort } from '../components/car
 import { CAT, RCAT, RS, STEPS, BIZ, BC, openNow } from '../lib/data';
 import { supabase } from '../lib/supabase';
 import { uploadReportPhoto } from '../lib/db';
+import { LocPick, type LL } from '../components/LocPick';
 import { norm, shrink, toast } from '../lib/util';
 
 export function Reports() {
@@ -122,7 +123,7 @@ function RealBizCard({ b, onOpen }: { b: any; onOpen: () => void }) {
       <div className="bh"><span className="av" style={{ ['--c' as string]: BC[b.category] || '#3d3d42' }}>{b.name.split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase()}</span><div><h3>{b.name}</h3><small>{b.category}</small></div>{b.partner && <span className="pb">Partner</span>}</div>
       {b.description && <p>{b.description}</p>}
       <div className="meta">{b.address && <span><Icon n="pin" />{b.address}</span>}{b.hours && <span><Icon n="clock" />{b.hours}</span>}{o !== null && <span className={o ? 'op' : ''}>{o ? 'Hapur tani' : 'Mbyllur tani'}</span>}</div>
-      <div className="rca"><button className="lnk" type="button" onClick={onOpen}><Icon n="eye" />Foto dhe detaje</button>{b.phone && <a className="lnk" href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}><Icon n="phone" />Thirr</a>}</div>
+      <div className="rca"><button className="lnk" type="button" onClick={onOpen}><Icon n="eye" />Foto dhe detaje</button>{b.phone && <a className="lnk" href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}><Icon n="phone" />Thirr</a>}{b.lat != null && <a className="lnk" href={`https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}`} target="_blank" rel="noopener"><Icon n="dir" />Si të shkoj</a>}</div>
     </article>
   );
 }
@@ -131,6 +132,7 @@ const BCATS = ['Restorante', 'Kafene', 'Farmaci', 'Shëndetësi', 'Mjeshtër', '
 function BizForm({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState({ name: '', category: BCATS[0], description: '', address: '', phone: '', whatsapp: '', hours: '', menu: '' });
   const [ph, setPh] = useState<{ b: Blob; u: string }[]>([]);
+  const [loc, setLoc] = useState<LL>(null);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const up = (o: Partial<typeof f>) => setF(s => ({ ...s, ...o }));
   const add = async (fs: FileList) => { for (const fl of [...fs].slice(0, 4 - ph.length)) { try { const b = await shrink(fl); setPh(p => (p.length >= 4 ? p : [...p, { b, u: URL.createObjectURL(b) }])); } catch { /* */ } } };
@@ -140,7 +142,7 @@ function BizForm({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       const photos: string[] = []; for (const p of ph) photos.push(await uploadReportPhoto(p.b));
-      const { error } = await supabase.from('businesses').insert({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])), photos, status: 'pending', partner: false });
+      const { error } = await supabase.from('businesses').insert({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])), photos, lat: loc?.lat ?? null, lng: loc?.lng ?? null, status: 'pending', partner: false });
       if (error) throw error;
       onClose(); toast('Faleminderit! Biznesi shfaqet pasi ta miratojë administratori.');
     } catch { setErr('Nuk u dërgua. Provo përsëri.'); } finally { setBusy(false); }
@@ -156,6 +158,7 @@ function BizForm({ onClose }: { onClose: () => void }) {
           <div className="f"><label htmlFor="bH">Orari</label><input id="bH" maxLength={60} placeholder="P.sh. 08:00–22:00" value={f.hours} onChange={e => up({ hours: e.target.value })} /></div></div>
         <div className="g2"><div className="f"><label htmlFor="bP">Telefoni *</label><input id="bP" type="tel" maxLength={40} placeholder="+383 4x xxx xxx" value={f.phone} onChange={e => up({ phone: e.target.value })} /></div>
           <div className="f"><label htmlFor="bW">WhatsApp</label><input id="bW" type="tel" maxLength={40} placeholder="+383 4x xxx xxx" value={f.whatsapp} onChange={e => up({ whatsapp: e.target.value })} /></div></div>
+        <LocPick value={loc} onChange={setLoc} address={f.address} onAddress={a => up({ address: a })} />
         <div className="f"><label htmlFor="bM">Menuja ose shërbimet me çmime</label><textarea id="bM" maxLength={2000} placeholder={'P.sh.\nPica Margarita – 4,00 €\nKafe makiato – 0,80 €'} value={f.menu} onChange={e => up({ menu: e.target.value })} /></div>
         {ph.length < 4 && <label className="drop" style={{ marginBottom: 10 }}><input className="sr" type="file" accept="image/*" multiple onChange={e => { if (e.target.files) add(e.target.files); e.target.value = ''; }} /><span className="ic"><Icon n="cam" /></span><span><b>Shto foto ({ph.length}/4)</b>Fasada, brendësia, produktet</span></label>}
         <div className="thumbs">{ph.map((p, i) => <div className="th" key={p.u}><img src={p.u} alt="" /><button type="button" aria-label="Hiq foton" onClick={() => setPh(x => x.filter((_, k) => k !== i))}><Icon n="x" /></button></div>)}</div>
