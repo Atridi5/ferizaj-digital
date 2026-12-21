@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { uploadReportPhoto } from '../lib/db';
 import { getLines, nextDeps, DAYS, pollOpen, hoodKey, hoodName, ROUTES_GJ, gjUrl, GJIRAFA, type Line, type Poll } from '../lib/city';
 import { PollCard } from '../components/PollCard';
+import { PhotoPick, phUpload, phRead, type Ph } from '../components/PhotoPick';
 import { fmt, ago, iso, norm, shrink, store, toast, fmtTime } from '../lib/util';
 
 const contactHref = (c: string) => /@/.test(c) ? `mailto:${c.trim()}` : /^[+\d\s()-]{6,}$/.test(c.trim()) ? `tel:${c.replace(/[^\d+]/g, '')}` : null;
@@ -34,6 +35,7 @@ export function Jobs() {
         </div>
         {l === null ? <Spinner /> : <div className="plist">{list.length ? list.map(j => (
           <article key={j.id} className="job">
+            {j.photo && <img className="jph" src={j.photo} alt="" loading="lazy" />}
             <div className="jh"><div><h3>{j.title}</h3><p className="jc">{j.company}</p></div><span className="tag" style={{ ['--c' as string]: '#1f2a44' }}>{j.kind}</span></div>
             <div className="meta">{j.salary && <span><Icon n="star" />{j.salary}</span>}{j.deadline && <span><Icon n="cal" />Afati {fmt(new Date(j.deadline + 'T00:00'))}</span>}<span><Icon n="clock" />{ago(j.created_at)}</span></div>
             {j.body && <p className={`jb${open === j.id ? ' open' : ''}`}>{j.body}</p>}
@@ -50,13 +52,16 @@ export function Jobs() {
 }
 function JobForm({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState({ title: '', company: '', kind: KINDS[0], salary: '', body: '', contact: '', deadline: '' });
+  const [ph, setPh] = useState<Ph>(null);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const up = (o: Partial<typeof f>) => setF(s => ({ ...s, ...o }));
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (f.title.trim().length < 3 || f.company.trim().length < 2 || f.contact.trim().length < 3) return setErr('Plotëso pozitën, kompaninë dhe kontaktin.');
     setBusy(true);
-    const { error } = await supabase.from('jobs').insert({ title: f.title.trim(), company: f.company.trim(), kind: f.kind, salary: f.salary.trim(), body: f.body.trim(), contact: f.contact.trim(), deadline: f.deadline || null, status: 'pending' });
+    let photo: string | null = null;
+    try { photo = await phUpload(ph); } catch { setBusy(false); return setErr('Fotoja nuk u ngarkua. Provo një foto tjetër.'); }
+    const { error } = await supabase.from('jobs').insert({ photo, title: f.title.trim(), company: f.company.trim(), kind: f.kind, salary: f.salary.trim(), body: f.body.trim(), contact: f.contact.trim(), deadline: f.deadline || null, status: 'pending' });
     setBusy(false);
     if (error) return setErr('Nuk u dërgua. Provo përsëri.');
     onClose(); toast('Faleminderit! Vendi i punës shfaqet pasi ta miratojë administratori.');
@@ -71,6 +76,7 @@ function JobForm({ onClose }: { onClose: () => void }) {
         <div className="g2"><div className="f"><label htmlFor="jS">Paga</label><input id="jS" maxLength={60} placeholder="P.sh. 450–550 €" value={f.salary} onChange={e => up({ salary: e.target.value })} /></div>
           <div className="f"><label htmlFor="jD">Afati</label><input id="jD" type="date" min={iso(new Date())} value={f.deadline} onChange={e => up({ deadline: e.target.value })} /></div></div>
         <div className="f"><label htmlFor="jB">Përshkrimi</label><textarea id="jB" maxLength={2000} placeholder="Detyrat, orari, kushtet…" value={f.body} onChange={e => up({ body: e.target.value })} /></div>
+        <PhotoPick value={ph} onChange={setPh} label="Foto ose logo (opsionale)" hint="Logoja e kompanisë ose vendi i punës" />
         <div className="f"><label htmlFor="jCt">Kontakti për aplikim *</label><input id="jCt" maxLength={160} placeholder="Email ose telefon" value={f.contact} onChange={e => up({ contact: e.target.value })} /></div>
         <p className="err" role="alert">{err}</p>
         <button className="btn b-pri" type="submit" disabled={busy} style={{ width: '100%' }}>{busy ? 'Duke dërguar…' : 'Dërgo për miratim'}</button>
@@ -288,7 +294,7 @@ export function Hoods({ param }: { param: string }) {
   }, [cur]);
   const load = useCallback(async () => {
     if (!cur || !user) { setPosts([]); return; }
-    const { data } = await supabase.from('hood_posts').select('id,body,created_at,user_id,profiles(username,full_name,avatar_url)').eq('hood', cur).order('created_at', { ascending: false }).limit(150);
+    const { data } = await supabase.from('hood_posts').select('id,body,photo,created_at,user_id,profiles(username,full_name,avatar_url)').eq('hood', cur).order('created_at', { ascending: false }).limit(150);
     setPosts(((data as any[]) || []).reverse());
   }, [cur, user]);
   useEffect(() => { setPosts(null); load(); }, [load]);
@@ -298,10 +304,15 @@ export function Hoods({ param }: { param: string }) {
     return () => { supabase.removeChannel(ch); };
   }, [cur, user, load]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [posts?.length]);
+  const [ph, setPh] = useState<Ph>(null), [sending, setSending] = useState(false);
   const send = async () => {
-    const body = txt.trim(); if (!body || !cur) return;
-    const { error } = await supabase.from('hood_posts').insert({ hood: cur, body });
-    if (error) toast('Mesazhi nuk u dërgua.'); else { setTxt(''); load(); }
+    const body = txt.trim() || (ph ? '📷' : ''); if (!body || !cur || sending) return;
+    setSending(true);
+    let photo: string | null = null;
+    try { photo = await phUpload(ph); } catch { setSending(false); return toast('Fotoja nuk u ngarkua.'); }
+    const { error } = await supabase.from('hood_posts').insert({ hood: cur, body, photo });
+    setSending(false);
+    if (error) toast('Mesazhi nuk u dërgua.'); else { setTxt(''); setPh(null); load(); }
   };
   if (authReady && !user) return (
     <section className="page"><PageHead crumb="Lagjet" title="Grupet e lagjeve"><p>Bisedo me fqinjët e lagjes tënde: njoftime, ndihmë, organizime.</p></PageHead>
@@ -327,15 +338,18 @@ export function Hoods({ param }: { param: string }) {
                 {posts === null ? <Spinner /> : posts.length === 0 ? <div className="cempty"><p>Ende nuk ka mesazhe. Përshëndeti fqinjët!</p></div> : posts.map(p => (
                   <div key={p.id} className={`msg ${p.user_id === user?.id ? 'me' : 'them'}`}>
                     {p.user_id !== user?.id && <a href={`#profili/${p.profiles?.username}`} style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13, color: 'inherit', textDecoration: 'none', marginBottom: 2 }}><Avatar name={p.profiles?.full_name || p.profiles?.username} url={p.profiles?.avatar_url} size={32} id={p.user_id} />{p.profiles?.full_name || '@' + p.profiles?.username}</a>}
-                    {p.body}<time>{fmt(new Date(p.created_at))}, {fmtTime(p.created_at)}</time>
+                    {p.photo && <a href={p.photo} target="_blank" rel="noopener"><img className="mph" src={p.photo} alt="" loading="lazy" /></a>}
+                    {p.body !== '📷' && p.body}<time>{fmt(new Date(p.created_at))}, {fmtTime(p.created_at)}</time>
                   </div>
                 ))}
                 <div ref={end} />
               </div>
               <form className="csend" onSubmit={e => { e.preventDefault(); send(); }}>
+                {ph && <div className="cphp"><img src={ph.url} alt="" /><button className="ib" type="button" aria-label="Hiq foton" onClick={() => setPh(null)}><Icon n="x" /></button></div>}
+                <label className="ib camb" htmlFor="hph" aria-label="Shto foto"><Icon n="photo" /></label><input id="hph" className="sr" type="file" accept="image/*" onChange={async e => { const p = await phRead(e.target.files?.[0]); e.target.value = ''; if (p) setPh(p); }} />
                 <label className="sr" htmlFor="htxt">Shkruaj në grup</label>
                 <textarea id="htxt" maxLength={1000} placeholder="Shkruaj fqinjëve…" value={txt} onChange={e => setTxt(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
-                <button className="btn b-pri" type="submit" disabled={!txt.trim()} aria-label="Dërgo"><Icon n="send" /></button>
+                <button className="btn b-pri" type="submit" disabled={sending || (!txt.trim() && !ph)} aria-label="Dërgo"><Icon n="send" /></button>
               </form>
             </> : <div className="cempty"><Icon n="home" /><p>Zgjidh lagjen tënde nga lista ose shkruaj emrin e saj.</p></div>}
           </div>

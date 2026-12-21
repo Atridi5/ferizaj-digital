@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import type { Profile } from '../lib/types';
 import { MON, fmt, fmtTime, ago, toast, go } from '../lib/util';
 import { CAT, ECOL } from '../lib/data';
+import { PhotoPick, phUpload, phRead, type Ph } from '../components/PhotoPick';
 import { userStats, points, BADGES, type Stats } from '../lib/city';
 
 type Mini = Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url' | 'neighborhood'>;
@@ -200,7 +201,7 @@ export function FriendsPage() {
 }
 
 /* ---------------- MESAZHET ---------------- */
-interface Msg { id: number; sender: string; recipient: string; body: string; created_at: string; read_at: string | null }
+interface Msg { id: number; sender: string; recipient: string; body: string; photo?: string | null; created_at: string; read_at: string | null }
 export function MessagesPage({ param }: { param: string }) {
   const { user, authReady, refreshUnread } = useApp();
   const [friends, setFriends] = useState<Mini[] | null>(null);
@@ -246,13 +247,16 @@ export function MessagesPage({ param }: { param: string }) {
     addEventListener('fd:message', f); return () => removeEventListener('fd:message', f);
   }, [cur, refreshUnread]);
 
+  const [ph, setPh] = useState<Ph>(null);
   const send = async () => {
-    const body = txt.trim(); if (!body || !cur || !user) return;
+    const body = txt.trim() || (ph ? '📷' : ''); if (!body || !cur || !user || busy) return;
     setBusy(true);
-    const { data, error } = await supabase.from('messages').insert({ recipient: cur.id, body }).select().single();
+    let photo: string | null = null;
+    try { photo = await phUpload(ph); } catch { setBusy(false); toast('Fotoja nuk u ngarkua.'); return; }
+    const { data, error } = await supabase.from('messages').insert({ recipient: cur.id, body, photo }).select().single();
     setBusy(false);
     if (error) { toast('Mesazhi nuk u dërgua. Mund t\'u shkruash vetëm shokëve.'); return; }
-    setTxt(''); setMsgs(x => [...x, data as Msg]); setLast(l => ({ ...l, [cur.id]: data as Msg }));
+    setTxt(''); setPh(null); setMsgs(x => [...x, data as Msg]); setLast(l => ({ ...l, [cur.id]: data as Msg }));
   };
 
   if (authReady && !user) return <section className="page"><PageHead crumb="Mesazhet" title="Mesazhet" /><NeedLogin what="mesazhet" /></section>;
@@ -283,14 +287,16 @@ export function MessagesPage({ param }: { param: string }) {
                 {msgs.length === 0 && <div className="cempty"><p>Ende nuk keni shkruar. Thuaj një përshëndetje.</p></div>}
                 {msgs.map(m => {
                   const dd = fmt(new Date(m.created_at)); const show = dd !== lastDay; lastDay = dd;
-                  return <div key={m.id} style={{ display: 'contents' }}>{show && <span className="cday">{dd}</span>}<div className={`msg ${m.sender === user?.id ? 'me' : 'them'}`}>{m.body}<time>{fmtTime(m.created_at)}{m.sender === user?.id && m.read_at ? ' · Parë' : ''}</time></div></div>;
+                  return <div key={m.id} style={{ display: 'contents' }}>{show && <span className="cday">{dd}</span>}<div className={`msg ${m.sender === user?.id ? 'me' : 'them'}`}>{m.photo && <a href={m.photo} target="_blank" rel="noopener"><img className="mph" src={m.photo} alt="" loading="lazy" /></a>}{m.body !== '📷' && m.body}<time>{fmtTime(m.created_at)}{m.sender === user?.id && m.read_at ? ' · Parë' : ''}</time></div></div>;
                 })}
                 <div ref={end} />
               </div>
               <form className="csend" onSubmit={e => { e.preventDefault(); send(); }}>
+                {ph && <div className="cphp"><img src={ph.url} alt="" /><button className="ib" type="button" aria-label="Hiq foton" onClick={() => setPh(null)}><Icon n="x" /></button></div>}
+                <label className="ib camb" htmlFor="mph" aria-label="Shto foto"><Icon n="photo" /></label><input id="mph" className="sr" type="file" accept="image/*" onChange={async e => { const p = await phRead(e.target.files?.[0]); e.target.value = ''; if (p) setPh(p); }} />
                 <label className="sr" htmlFor="mtxt">Shkruaj mesazh</label>
                 <textarea id="mtxt" maxLength={2000} placeholder="Shkruaj mesazh…" value={txt} onChange={e => setTxt(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
-                <button className="btn b-pri" type="submit" disabled={busy || !txt.trim()} aria-label="Dërgo"><Icon n="send" /></button>
+                <button className="btn b-pri" type="submit" disabled={busy || (!txt.trim() && !ph)} aria-label="Dërgo"><Icon n="send" /></button>
               </form>
             </> : param && friends ? <div className="cempty"><p>Mund t'i shkruash vetëm shokëve. Shto @{param} si shok fillimisht.</p><a className="btn b-pri" href={`#profili/${param}`}>Hap profilin</a></div>
               : <div className="cempty"><Icon n="chat" /><p>Zgjidh një bisedë nga lista.</p></div>}

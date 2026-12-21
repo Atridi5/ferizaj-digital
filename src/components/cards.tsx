@@ -14,7 +14,8 @@ export function AnnItem({ a }: { a: Ann }) {
   const { openDetail } = useApp();
   const d = day(a.d), s = annState(a);
   return (
-    <article className="an" data-a={a.id}>
+    <article className={`an${a.ph ? ' hasph' : ''}`} data-a={a.id}>
+      {a.ph && <button className="anph" type="button" onClick={() => openDetail('ann', a.id)} aria-label="Shiko foton"><img src={a.ph} alt="" loading="lazy" /></button>}
       <div className="dt"><b>{d.getDate()}</b><span>{MS[d.getMonth()]}</span></div>
       <div>
         <span className="tag" style={{ ['--c' as string]: CAT[a.c] || '#6b6a70' }}>{a.c}</span>
@@ -53,7 +54,7 @@ export function EvCard({ e }: { e: Ev }) {
   const d = day(e.d), id = 'e' + e.id, on = saved.has(id);
   return (
     <article className="ec" data-ev={e.id}>
-      <div className="et" style={{ ['--c' as string]: ECOL[e.c] || '#1f2a44' }}>
+      <div className={`et${e.ph ? ' ph' : ''}`} style={{ ['--c' as string]: ECOL[e.c] || '#1f2a44', ...(e.ph ? { ['--img' as string]: `url("${e.ph}")` } : {}) }}>
         <div><b>{d.getDate()}</b><span className="mo">{MON[d.getMonth()]}</span></div>
         <div className="er"><span>{WD[d.getDay()]}</span><em>{e.c}</em></div>
       </div>

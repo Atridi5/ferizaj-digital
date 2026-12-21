@@ -11,6 +11,7 @@ import { fmtDT, norm, toast, ago, flash } from '../lib/util';
 import type { Report, AnnRow, EvRow } from '../lib/types';
 import { DutyAdmin, TransitAdmin, ModerateAdmin, PollsAdmin, LostAdmin, PushAdmin, sendPush } from './AdminMore';
 import { AdminOverview, AdminUsers } from './AdminPro';
+import { PhotoPick, phUpload, phFrom, type Ph } from '../components/PhotoPick';
 import { topicOf } from '../lib/push';
 
 const VLAB: Record<string, string> = { pending: 'Për verifikim', ok: 'Verifikuar', rej: 'Refuzuar' };
@@ -159,14 +160,16 @@ function PostAdmin({ kind, rows, onChange }: { kind: 'ann' | 'ev'; rows: any[]; 
   const cats = Object.keys(kind === 'ann' ? CAT : ECOL), tbl = kind === 'ann' ? 'announcements' : 'events';
   const blank = { id: 0, category: cats[0], title: '', body: '', starts: '', ends: '', date: '', place: '', hours: '' };
   const [f, setF] = useState<any>(blank); const [err, setErr] = useState(''); const [sure, setSure] = useState<number | null>(null);
+  const [ph, setPh] = useState<Ph>(null);
   const up = (o: any) => setF((s: any) => ({ ...s, ...o }));
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.title.trim() || !(kind === 'ann' ? f.starts : f.date)) return setErr(kind === 'ann' ? 'Plotëso titullin dhe datën e fillimit.' : 'Plotëso titullin dhe datën.');
     const x: any = kind === 'ann' ? { category: f.category, title: f.title.trim(), body: f.body.trim(), starts: f.starts, ends: f.ends || null, hours: f.hours.trim() } : { category: f.category, title: f.title.trim(), body: f.body.trim(), date: f.date, place: f.place.trim(), hours: f.hours.trim() };
+    try { x.photo = await phUpload(ph); } catch { return setErr('Fotoja nuk u ngarkua.'); }
     const { error } = f.id ? await supabase.from(tbl).update(x).eq('id', f.id) : await supabase.from(tbl).insert({ ...x, status: 'published' });
     if (error) return setErr('Nuk u ruajt. Provo përsëri.');
-    setErr(''); toast(f.id ? 'Ndryshimet u ruajtën.' : 'U shtua dhe shfaqet në faqe.'); setF(blank); onChange();
+    setErr(''); toast(f.id ? 'Ndryshimet u ruajtën.' : 'U shtua dhe shfaqet në faqe.'); setF(blank); setPh(null); onChange();
   };
   const st = async (id: number, status: string) => { const { error } = await supabase.from(tbl).update({ status }).eq('id', id); if (error) return toast('Nuk u ruajt.'); toast(status === 'published' ? 'U miratua dhe tani shfaqet në faqe.' : 'Postimi u refuzua.'); onChange(); };
   const del = async (id: number) => { if (sure !== id) { setSure(id); setTimeout(() => setSure(null), 4000); return; } await supabase.from(tbl).delete().eq('id', id); setSure(null); toast('U fshi.'); onChange(); };
@@ -181,11 +184,13 @@ function PostAdmin({ kind, rows, onChange }: { kind: 'ann' | 'ev'; rows: any[]; 
         <div className="f"><label>Përshkrimi</label><textarea maxLength={600} value={f.body || ''} onChange={e => up({ body: e.target.value })} /></div>
         {kind === 'ann' ? <div className="g2"><div className="f"><label>Fillon *</label><input type="date" value={f.starts || ''} onChange={e => up({ starts: e.target.value })} /></div><div className="f"><label>Mbaron</label><input type="date" value={f.ends || ''} onChange={e => up({ ends: e.target.value })} /></div></div>
           : <div className="g2"><div className="f"><label>Vendi</label><input placeholder="P.sh. Qendra e qytetit" value={f.place || ''} onChange={e => up({ place: e.target.value })} /></div><div className="f"><label>Ora</label><input placeholder="P.sh. 19:30" value={f.hours || ''} onChange={e => up({ hours: e.target.value })} /></div></div>}
+        <PhotoPick value={ph} onChange={setPh} label="Foto (opsionale)" />
         <p className="err" role="alert" style={{ marginTop: 10 }}>{err}</p>
-        <div className="acts" style={{ justifyContent: 'flex-start' }}><button className="btn b-pri" type="submit">Ruaj</button>{f.id ? <button className="btn b-soft" type="button" onClick={() => setF(blank)}>Anulo</button> : null}</div>
+        <div className="acts" style={{ justifyContent: 'flex-start' }}><button className="btn b-pri" type="submit">Ruaj</button>{f.id ? <button className="btn b-soft" type="button" onClick={() => { setF(blank); setPh(null); }}>Anulo</button> : null}</div>
       </form>
       <div className="alist2" style={{ marginTop: 16 }}>{sorted.length ? sorted.map(x => (
-        <article key={x.id} className="ar" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+        <article key={x.id} className="ar" style={{ gridTemplateColumns: x.photo ? 'auto minmax(0,1fr) auto' : 'minmax(0,1fr) auto' }}>
+          {x.photo && <a className="arimg" href={x.photo} target="_blank" rel="noopener"><img src={x.photo} alt="" /></a>}
           <div className="arb">
             <div className="arh"><b>{x.title}</b><span className="tag" style={{ ['--c' as string]: (kind === 'ann' ? CAT : ECOL)[x.category] || '#6b6a70' }}>{x.category}</span>{!isPub(x) && <span className={`pst ${x.status}`}>{PST[x.status]}</span>}</div>
             <small>{kind === 'ann' ? `${x.starts}${x.ends && x.ends !== x.starts ? ' – ' + x.ends : ''}` : x.date}{x.hours ? ' · ' + x.hours : ''}{x.place ? ' · ' + x.place : ''}{x.author_name ? ' · nga ' + x.author_name : ''}</small>
@@ -194,7 +199,7 @@ function PostAdmin({ kind, rows, onChange }: { kind: 'ann' | 'ev'; rows: any[]; 
           <div className="arc">
             {x.status === 'pending' && <><button className="btn b-pri" style={{ minHeight: 38, padding: '0 14px' }} type="button" onClick={() => st(x.id, 'published')}>Mirato</button><button className="lnk nob" type="button" onClick={() => st(x.id, 'rejected')}>Refuzo</button></>}
             {isPub(x) && <button className="lnk" type="button" onClick={() => sendPush(x.title, [x.hours, x.place, (x.body || '').slice(0, 120)].filter(Boolean).join(' · '), kind === 'ann' ? '/#njoftime' : '/#ngjarje', { type: 'topic', topic: topicOf(kind, x.category) }).then(r => toast(`Njoftimi shkoi te ${r.sent} pajisje.`)).catch(() => toast('Njoftimi nuk u dërgua.'))}><Icon n="mega" />Në telefon</button>}
-            <button className="lnk" type="button" onClick={() => { setF({ ...blank, ...x, ends: x.ends || '', body: x.body || '', hours: x.hours || '', place: x.place || '' }); flash(document.getElementById(`pf-${kind}`)); }}>Ndrysho</button>
+            <button className="lnk" type="button" onClick={() => { setF({ ...blank, ...x, ends: x.ends || '', body: x.body || '', hours: x.hours || '', place: x.place || '' }); setPh(phFrom(x.photo)); flash(document.getElementById(`pf-${kind}`)); }}>Ndrysho</button>
             <button className="lnk nob" type="button" onClick={() => del(x.id)}>{sure === x.id ? 'Konfirmo fshirjen' : 'Fshi'}</button>
           </div>
         </article>

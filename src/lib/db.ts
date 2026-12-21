@@ -13,8 +13,8 @@ export const fromRow = (x: any): Report => {
   };
 };
 export const isPub = (x: { status?: string }) => !x.status || x.status === 'published';
-export const toAnn = (x: AnnRow): Ann => ({ id: x.id, c: x.category, d: offD(x.starts), e: offD(x.ends || x.starts), t: x.title, b: x.body || '', h: x.hours || '', by: x.author_name });
-export const toEv = (x: EvRow): Ev => ({ id: x.id, c: x.category, d: offD(x.date), t: x.title, p: x.place || '', h: x.hours || '', b: x.body || '', by: x.author_name });
+export const toAnn = (x: AnnRow): Ann => ({ id: x.id, c: x.category, d: offD(x.starts), e: offD(x.ends || x.starts), t: x.title, b: x.body || '', h: x.hours || '', by: x.author_name, ph: x.photo });
+export const toEv = (x: EvRow): Ev => ({ id: x.id, c: x.category, d: offD(x.date), t: x.title, p: x.place || '', h: x.hours || '', b: x.body || '', by: x.author_name, ph: x.photo });
 
 export async function loadPublic() {
   const [r, a, e] = await Promise.all([

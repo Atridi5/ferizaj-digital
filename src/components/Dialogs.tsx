@@ -10,6 +10,7 @@ import { BIZ, BC, bizPh, openNow, RS, STEPS, rcat, CAT, ECOL } from '../lib/data
 import { pushSupported, isStandalone, getPrefs, subscribe, unsubscribe, TOPICS, type PushPrefs } from '../lib/push';
 import { hoodKey } from '../lib/city';
 import { fmtDT, fmt, isEmail, toast, iso, RM, shrink } from '../lib/util';
+import { PhotoPick, phUpload, type Ph } from './PhotoPick';
 import { store } from '../lib/util';
 
 /* ---------- galeria me rrëshqitje ---------- */
@@ -125,6 +126,7 @@ function DetailDialog({ kind, id }: { kind: 'ann' | 'ev'; id: number }) {
     <Modal className="mdl adlg" onClose={() => setDlg(null)} label={x.title}>
       <div className="db">
         <div className="dh"><span className="tag" style={{ ['--c' as string]: col || '#6b6a70' }}>{x.category}</span><small>{kind === 'ann' ? 'Njoftim' : 'Ngjarje'}</small></div>
+        {x.photo && <img className="dphoto" src={x.photo} alt="" />}
         <h2>{x.title}</h2>
         <p className="dmeta">{when}{x.hours ? ' · ' + x.hours : ''}{x.place ? ' · ' + x.place : ''}{x.author_name ? ' · nga ' + x.author_name : ''}</p>
         {x.body && <p style={{ whiteSpace: 'pre-wrap' }}>{x.body}</p>}
@@ -140,6 +142,7 @@ function PostDialog({ kind: k0 }: { kind: 'ann' | 'ev' }) {
   const [k, setK] = useState(k0);
   const [f, setF] = useState({ cat: '', t: '', b: '', d1: '', d2: '', place: '', h: '' });
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [ph, setPh] = useState<Ph>(null);
   const cats = Object.keys(k === 'ann' ? CAT : ECOL);
   const up = (o: Partial<typeof f>) => setF(s => ({ ...s, ...o }));
   const submit = async (e: React.FormEvent) => {
@@ -149,6 +152,7 @@ function PostDialog({ kind: k0 }: { kind: 'ann' | 'ev' }) {
     const x: any = { category: f.cat || cats[0], title: f.t.trim(), body: f.b.trim(), hours: f.h.trim(), status: 'pending', author_name: (profile?.full_name || profile?.username || user?.email?.split('@')[0] || 'Qytetar').slice(0, 80) };
     if (k === 'ann') { x.starts = f.d1; x.ends = f.d2 || null; } else { x.date = f.d1; x.place = f.place.trim(); }
     setBusy(true);
+    try { x.photo = await phUpload(ph); } catch { setBusy(false); return setErr('Fotoja nuk u ngarkua. Provo një foto tjetër.'); }
     const { error } = await supabase.from(k === 'ann' ? 'announcements' : 'events').insert(x);
     setBusy(false);
     if (error) return setErr('Postimi nuk u dërgua. Provo përsëri.');
@@ -176,6 +180,7 @@ function PostDialog({ kind: k0 }: { kind: 'ann' | 'ev' }) {
               : <div className="f"><label htmlFor="pPlace">Vendi</label><input id="pPlace" maxLength={120} placeholder="P.sh. Sheshi i qytetit" value={f.place} onChange={e => up({ place: e.target.value })} /></div>}
             <div className="f"><label htmlFor="pHours">Ora / orari</label><input id="pHours" maxLength={40} placeholder="P.sh. 19:30" value={f.h} onChange={e => up({ h: e.target.value })} /></div>
           </div>
+          <PhotoPick value={ph} onChange={setPh} label="Foto (opsionale)" hint={k === 'ann' ? 'P.sh. vendi i punimeve ose posteri' : 'P.sh. posteri i ngjarjes'} />
           <p className="err" role="alert">{err}</p>
           <button className="btn b-pri" type="submit" disabled={busy} style={{ width: '100%', marginTop: 4 }}>{busy ? 'Duke dërguar…' : 'Dërgo për miratim'}</button>
         </form>

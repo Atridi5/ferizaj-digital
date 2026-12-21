@@ -733,3 +733,19 @@ button.app{border:0;font:inherit;cursor:pointer}
 .arimg{padding:0;border:0;background:none;cursor:pointer}.arimg img{display:block;width:72px;height:72px;object-fit:cover;border-radius:14px}
 .mdph{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.mdph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
 .udl pre.menu{margin:0;white-space:pre-wrap;font:inherit}
+/* ===== v9: foto kudo ===== */
+.an.hasph{grid-template-columns:auto minmax(0,1fr)}
+.an .anph{grid-column:1/-1;padding:0;border:0;background:none;cursor:pointer;margin:-4px 0 4px}
+.an .anph img{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:14px}
+.et.ph{position:relative;isolation:isolate;background:#111}
+.et.ph::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--img) center/cover no-repeat}
+.et.ph::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgb(0 0 0/.15),rgb(0 0 0/.65))}
+.dphoto{display:block;width:100%;max-height:min(55vh,460px);object-fit:cover;border-radius:16px;margin:0 0 14px}
+.jph{display:block;width:100%;max-height:200px;object-fit:cover;border-radius:14px;margin-bottom:12px}
+.mph{display:block;max-width:min(260px,100%);max-height:300px;border-radius:12px;margin:2px 0 6px;object-fit:cover}
+.camb{display:grid;place-items:center;flex:none;cursor:pointer;align-self:flex-end}
+.csend{flex-wrap:wrap}
+.cphp{position:relative;flex-basis:100%;display:flex}
+.cphp img{height:84px;border-radius:12px;object-fit:cover}
+.cphp .ib{position:relative;left:-36px;top:4px;background:#fff;width:28px;height:28px;min-height:0}
+.csend textarea{flex:1 1 0;min-width:0}.csend .camb{width:44px;height:44px}
