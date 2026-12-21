@@ -67,7 +67,8 @@ export function Sponsors() {
         <p className="tnote">Sponsorizimi i ngjarjeve bëhet sipas marrëveshjes.</p>
         <div className="sp2">
           <div><h2>Partnerët tanë</h2>
-            <div className="logos"><div className="lg">URA</div><div className="lg">Kujdesi</div><div className="lg">Buzëqeshja</div><div className="lg">Forma</div><div className="lg slot">Logoja jote këtu</div><div className="lg slot">Logoja jote këtu</div></div>
+            <p className="cnote" style={{ margin: '0 0 12px' }}>Ende nuk ka partnerë. Bëhu i pari që e mbështet Ferizaj Digital.</p>
+            <div className="logos"><div className="lg slot">Logoja jote këtu</div><div className="lg slot">Logoja jote këtu</div><div className="lg slot">Logoja jote këtu</div></div>
             <ul className="why">{['Qytetarët vijnë këtu për informata që u duhen çdo ditë.', 'Biznesi yt shfaqet pranë shërbimeve që njerëzit kërkojnë.', 'Mbështet një projekt qytetar dhe fiton besimin e komunitetit.'].map(x => <li key={x}><Icon n="star" />{x}</li>)}</ul>
           </div>
           <div className="fc" ref={box}>

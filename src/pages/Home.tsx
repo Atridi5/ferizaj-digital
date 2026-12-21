@@ -135,10 +135,6 @@ export default function Home() {
 
 
       <div className="w sec2" style={{ paddingBottom: 'clamp(36px,6vw,64px)' }}>
-        <aside className="ad" aria-label="Reklamë e sponsorizuar">
-          <div><span className="lbl">Sponsorizuar</span><h3>Restorant Ura</h3><p>Drekë ditore për punëtorët dhe studentët, çdo ditë nga ora 12:00 deri në 16:00, në qendër të qytetit.</p></div>
-          <div className="adb">3,50€<small>dreka ditore</small></div>
-        </aside>
         <p className="adn">Dëshiron biznesin tënd këtu? <a href="#sponsore">Shiko paketat e reklamimit</a></p>
         <div className="emrow" aria-label="Numrat e emergjencës">{EMERGENCY.map(([n, t]) => <a key={t} href={'tel:' + t}><b>{t}</b><span>{n.replace(' e përgjithshme', '')}</span></a>)}</div>
       </div>
