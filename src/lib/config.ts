@@ -14,5 +14,5 @@ export const CONFIG = {
   satTiles: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   satAttr: 'Imazhet satelitore: Esri, Maxar, Earthstar Geographics',
   video: 'OLt-4Un_fDY',
-  videoStart: 120,
+  videoStart: 125,
 };
