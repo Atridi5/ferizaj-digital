@@ -198,6 +198,7 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
   const [g, setG] = useState(false);
   const [f, setF] = useState({ name: '', email: '', pass: '' });
   const [terms, setTerms] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const [err, setErr] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   useEffect(() => {
     fetch(`${CONFIG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CONFIG.supabaseKey } })
@@ -286,7 +287,7 @@ function AuthDialog({ why, mode: m0 }: { why?: string; mode?: 'in' | 'up' | 'rec
         <form onSubmit={submit} noValidate>
           {mode === 'up' && <div className="f"><label htmlFor="accName">Emri dhe mbiemri</label><input id="accName" autoComplete="name" maxLength={80} value={f.name} onChange={e => up({ name: e.target.value })} /></div>}
           {mode !== 'recover' && <div className="f"><label htmlFor="accEmail">Email</label><input id="accEmail" type="email" autoComplete="email" inputMode="email" value={f.email} onChange={e => up({ email: e.target.value })} /></div>}
-          <div className="f"><label htmlFor="accPass">{mode === 'recover' ? 'Fjalëkalimi i ri (së paku 8 shenja)' : mode === 'up' ? 'Fjalëkalimi (së paku 8 shenja)' : 'Fjalëkalimi'}</label><input id="accPass" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={f.pass} onChange={e => up({ pass: e.target.value })} /></div>
+          <div className="f"><label htmlFor="accPass">{mode === 'recover' ? 'Fjalëkalimi i ri (së paku 8 shenja)' : mode === 'up' ? 'Fjalëkalimi (së paku 8 shenja)' : 'Fjalëkalimi'}</label><div className="pwf"><input id="accPass" type={showPw ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.pass} onChange={e => up({ pass: e.target.value })} /><button type="button" className="pweye" aria-label={showPw ? 'Fshih fjalëkalimin' : 'Shfaq fjalëkalimin'} aria-pressed={showPw} aria-controls="accPass" onClick={() => setShowPw(s => !s)}><Icon n={showPw ? 'eyeoff' : 'eye'} /></button></div></div>
           {mode === 'up' && <label className="terms"><input type="checkbox" checked={terms} onChange={e => { setTerms(e.target.checked); setErr(''); }} /><span>Kam lexuar dhe pranoj <a href="/kushtet.html" target="_blank" rel="noopener">Kushtet e përdorimit</a> dhe <a href="/privatesia.html" target="_blank" rel="noopener">Politikën e privatësisë</a>.</span></label>}
           <p className="err" role="alert">{err}</p><p className="okm" role="status">{msg}</p>
           <button className="btn b-pri" type="submit" disabled={busy} style={{ width: '100%', marginTop: 4 }}>{busy ? 'Një moment…' : mode === 'up' ? 'Krijo llogarinë' : mode === 'recover' ? 'Ruaj fjalëkalimin' : 'Hyr'}</button>
