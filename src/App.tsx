@@ -15,7 +15,6 @@ const Lists = () => import('./pages/Lists');
 const Reports = lazy(() => Lists().then(m => ({ default: m.Reports })));
 const Announcements = lazy(() => Lists().then(m => ({ default: m.Announcements })));
 const Events = lazy(() => Lists().then(m => ({ default: m.Events })));
-const Businesses = lazy(() => Lists().then(m => ({ default: m.Businesses })));
 const Info = () => import('./pages/Info');
 const Services = lazy(() => Info().then(m => ({ default: m.Services })));
 const Sponsors = lazy(() => Info().then(m => ({ default: m.Sponsors })));
@@ -47,7 +46,6 @@ function Shell() {
       case 'raportimet': return <Reports />;
       case 'njoftime': return <Announcements />;
       case 'ngjarje': return <Events />;
-      case 'bizneset': return <Businesses />;
       case 'sherbime': return <Services />;
       case 'sponsore': return <Sponsors />;
       case 'admin': return <Admin />;

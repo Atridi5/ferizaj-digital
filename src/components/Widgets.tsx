@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './Icon';
-import { getWeather, wLabel, aqiLabel, dutyToday, getLines, nextDeps, type Weather, type Duty, type Line } from '../lib/city';
+import { getWeather, wLabel, aqiLabel, dutyToday, getLines, nextDeps, type Weather, type Duty, type Line, ROUTES_GJ, gjUrl } from '../lib/city';
 import { WD } from '../lib/util';
 
 export function WeatherCard({ big }: { big?: boolean }) {
@@ -43,10 +43,10 @@ export function TransitCard() {
   const rows = (l || []).map(x => ({ x, n: nextDeps(x, 1)[0] })).filter(r => r.n).sort((a, b) => a.n!.in - b.n!.in).slice(0, 3);
   return (
     <div className="wcard">
-      <div className="wh"><b>Nisjet e radhës</b><a href="#transporti" className="lnk">Oraret</a></div>
+      <div className="wh"><b>Autobusët</b><a href="#transporti" className="lnk">Të gjitha</a></div>
       {l === null ? <div className="skel" style={{ height: 60 }} /> : rows.length ? rows.map(({ x, n }) => (
         <div key={x.id} className="dep"><span className="dic" style={{ ['--t' as string]: x.mode === 'train' ? '#1f2a44' : '#0891b2' }}><Icon n={x.mode === 'train' ? 'road' : 'dir'} /></span><div><b>{x.name}</b><small>{x.stop}</small></div><span className="dt2"><b>{n!.t}</b><small>{n!.in < 1 ? 'tani' : n!.in < 60 ? `për ${n!.in} min` : `për ${Math.floor(n!.in / 60)} orë`}</small></span></div>
-      )) : <p className="cnote">{l.length ? 'Nuk ka më nisje sot.' : 'Oraret e autobusëve dhe trenit shtohen së shpejti.'}</p>}
+      )) : <div className="gjm">{ROUTES_GJ.slice(0, 4).map(([n, s]) => <a key={s} href={gjUrl(s)} target="_blank" rel="noopener"><Icon n="dir" />{n}<Icon n="arrow" /></a>)}<small>Oraret e sotme nga Gjirafa Travel</small></div>}
     </div>
   );
 }

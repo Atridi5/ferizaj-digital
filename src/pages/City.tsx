@@ -4,7 +4,7 @@ import { PageHead, Chips, Modal, Avatar, Spinner } from '../components/common';
 import { Icon } from '../components/Icon';
 import { supabase } from '../lib/supabase';
 import { uploadReportPhoto } from '../lib/db';
-import { getLines, nextDeps, DAYS, pollOpen, hoodKey, hoodName, type Line, type Poll } from '../lib/city';
+import { getLines, nextDeps, DAYS, pollOpen, hoodKey, hoodName, ROUTES_GJ, gjUrl, GJIRAFA, type Line, type Poll } from '../lib/city';
 import { PollCard } from '../components/PollCard';
 import { fmt, ago, iso, norm, shrink, store, toast, fmtTime } from '../lib/util';
 
@@ -250,10 +250,12 @@ export function Transit() {
   </> : null;
   return (
     <section className="page">
-      <PageHead crumb="Transporti" title="Autobusët dhe treni"><p>Oraret e nisjeve nga Ferizaji dhe nisja e radhës, të përditësuara çdo minutë.</p></PageHead>
+      <PageHead crumb="Transporti" title="Autobusët dhe treni"><p>Zgjidh ku do të shkosh: oraret e sotme dhe biletat hapen te Gjirafa Travel, të përditësuara çdo ditë.</p></PageHead>
       <div className="w" style={{ paddingBottom: 'clamp(36px,6vw,64px)', maxWidth: 900 }}>
-        {l === null ? <Spinner /> : l.length ? <><Block title="Autobusët" items={grp('bus')} /><Block title="Treni" items={grp('train')} /><p className="disc" style={{ marginTop: 20 }}>Oraret mund të ndryshojnë. Për udhëtime të rëndësishme verifiko te stacioni ose kompania e transportit.</p></>
-          : <div className="notice"><Icon n="info" /><span>Oraret e autobusëve dhe trenit po shtohen nga administratori. Kthehu së shpejti.</span></div>}
+        <div className="sh"><h2>Nga Ferizaji për në…</h2></div>
+        <div className="gjr">{ROUTES_GJ.map(([n, s]) => <a key={s} href={gjUrl(s)} target="_blank" rel="noopener"><Icon n="dir" /><b>{n}</b><small>Oraret e sotme</small><Icon n="arrow" /></a>)}</div>
+        <p className="cnote" style={{ marginTop: 10 }}>Oraret, çmimet dhe biletat online i ofron <a href={GJIRAFA} target="_blank" rel="noopener">Gjirafa Travel</a>. Për çdo linjë tjetër: <a href={GJIRAFA} target="_blank" rel="noopener">kërko te Gjirafa Travel</a>.</p>
+        {l && l.length > 0 && <><Block title="Autobusët e qytetit" items={grp('bus')} /><Block title="Treni" items={grp('train')} /><p className="disc" style={{ marginTop: 20 }}>Oraret mund të ndryshojnë. Për udhëtime të rëndësishme verifiko te stacioni ose kompania e transportit.</p></>}
       </div>
     </section>
   );

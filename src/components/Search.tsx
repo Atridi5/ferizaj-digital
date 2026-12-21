@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, ROUTES } from '../state';
-import { BIZ, GUIDES } from '../lib/data';
+import { GUIDES } from '../lib/data';
 import { norm, fmt, day, flash, go } from '../lib/util';
 import { supabase } from '../lib/supabase';
 import { Icon } from './Icon';
@@ -21,7 +21,6 @@ export function GlobalSearch() {
     ...reports.map(r => ({ k: 'Raportim', t: r.t, s: `${r.id} · ${r.s}`, h: `${r.c} ${r.l} ${r.d} ${r.id} raportim problem`, go: () => openReport(r.id) })),
     ...anns.map(a => ({ k: 'Njoftim', t: a.t, s: a.c, h: `${a.c} ${a.b} njoftim`, go: () => openAt('njoftime', `[data-a="${a.id}"]`) })),
     ...evs.map(e => ({ k: 'Ngjarje', t: e.t, s: `${fmt(day(e.d))} · ${e.p}`, h: `${e.c} ${e.p} ngjarje`, go: () => openAt('ngjarje', `[data-ev="${e.id}"]`) })),
-    ...BIZ.map((b, i) => ({ k: 'Biznes', t: b.n, s: `${b.c} · ${b.a}`, h: `${b.c} ${b.a} ${b.d}`, go: () => openBiz(i) })),
     ...GUIDES.map(g => ({ k: 'Udhëzues', t: g.t, s: 'Shërbime', h: g.p.map(x => x.join(' ')).join(' '), go: () => { go('sherbime'); setTimeout(() => { const d = document.getElementById(g.id) as HTMLDetailsElement | null; if (d) d.open = true; flash(d); }, 220); } })),
     { k: 'Emergjenca', t: 'Numrat e emergjencës', s: '112 · 192 · 193 · 194', h: 'emergjenca policia zjarrfikes ambulanca ndihma e shpejte 112 192 193 194', go: () => openAt('sherbime', '#emc') },
   ] as Hit[]).map(x => ({ ...x, n: norm(`${x.t} ${x.h}`) })), [reports, anns, evs, openReport, openBiz]);

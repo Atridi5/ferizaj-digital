@@ -2,6 +2,7 @@
 // GET  → çelësi publik VAPID (krijohet vetë herën e parë dhe ruhet në app_secrets).
 // POST → vetëm administratori: { title, body, url, target: { type: 'all' | 'topic' | 'report', topic?, report_id? } }
 // Temat: uje (ujë & rrymë), qyteti (punime, komuna), ngjarje, oferta (oferta & punë); 'all' = të gjitha.
+// Njoftimet për të gjithë ose sipas kategorisë ruhen edhe te tabela broadcasts, që të shfaqen te zilja.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -62,6 +63,10 @@ Deno.serve(async req => {
       r.forEach((x, j) => { if (x.status === 'fulfilled') sent++; else if ([404, 410].includes((x.reason as any)?.statusCode)) dead.push(list[i + j].endpoint); });
     }
     if (dead.length) await db.from('push_subs').delete().in('endpoint', dead);
+    if (t.type !== 'report') {
+      const { error: be } = await db.from('broadcasts').insert({ title, body: body || null, url, topic: t.type === 'topic' ? String(t.topic) : 'all', sent, created_by: u.user.id });
+      if (be) console.error('broadcasts', be.message);
+    }
     return json({ sent, total: list.length, removed: dead.length });
   } catch (e) {
     console.error('njoftimet', String(e).slice(0, 300));

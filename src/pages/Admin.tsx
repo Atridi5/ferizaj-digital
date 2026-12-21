@@ -37,7 +37,7 @@ export default function Admin() {
     ]);
     setReps((r.data || []).map(fromRow)); setAnn((a.data as AnnRow[]) || []); setEv((e.data as EvRow[]) || []);
     setSp(s.data || []); setCm((c.data as any) || []); setUsers(u.data || []); setNl(n.count || 0);
-    const pc = await Promise.all(['jobs', 'offers', 'businesses'].map(t => supabase.from(t).select('id', { count: 'exact', head: true }).eq('status', 'pending')));
+    const pc = await Promise.all(['jobs', 'offers'].map(t => supabase.from(t).select('id', { count: 'exact', head: true }).eq('status', 'pending')));
     setMod(pc.reduce((a, x) => a + (x.count || 0), 0));
   }, []);
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
@@ -70,7 +70,7 @@ export default function Admin() {
     ['Paneli', [['home', 'chart', 'Përmbledhja']]],
     ['Përmbajtja', [['r', 'photo', 'Raportimet', cnt.pending], ['a', 'mega', 'Njoftimet', ann.filter(x => x.status === 'pending').length], ['e', 'cal', 'Ngjarjet', ev.filter(x => x.status === 'pending').length], ['c', 'chat', 'Komentet'], ['l', 'search', 'Të humburat']]],
     ['Qyteti', [['f', 'plus', 'Farmacitë'], ['t', 'dir', 'Transporti'], ['v', 'check', 'Sondazhet']]],
-    ['Biznesi', [['j', 'doc', 'Punët'], ['o', 'star', 'Ofertat'], ['b', 'shop', 'Bizneset'], ['s', 'heart', 'Sponsorët', spNew]]],
+    ['Biznesi', [['j', 'doc', 'Punët'], ['o', 'star', 'Ofertat'], ['s', 'heart', 'Sponsorët', spNew]]],
     ['Komuniteti', [['u', 'users', 'Përdoruesit'], ['p', 'bell', 'Dërgo njoftim']]],
     ['Sistemi', [['k', 'gear', 'Konfigurimi']]],
   ];
@@ -121,7 +121,6 @@ export default function Admin() {
           {tab === 't' && <TransitAdmin />}
           {tab === 'j' && <ModerateAdmin table="jobs" kind="vende pune" />}
           {tab === 'o' && <ModerateAdmin table="offers" kind="oferta" />}
-          {tab === 'b' && <ModerateAdmin table="businesses" kind="biznese të regjistruara" />}
           {tab === 'v' && <PollsAdmin />}
           {tab === 'l' && <LostAdmin />}
           {tab === 'c' && <div className="alist2">{cm.length ? cm.map(c => (

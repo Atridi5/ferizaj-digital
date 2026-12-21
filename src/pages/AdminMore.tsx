@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon';
 import { supabase } from '../lib/supabase';
 import { TOPICS } from '../lib/push';
 import { DAYS, hoodKey, pollResults, type Line, type Poll, type Duty } from '../lib/city';
-import { fmt, iso, toast, ago } from '../lib/util';
+import { fmt, fmtDT, iso, toast, ago } from '../lib/util';
 
 /** Dërgon njoftim në telefon (vetëm administratori). */
 export async function sendPush(title: string, body: string, url: string, target: { type: 'all' | 'topic' | 'report'; topic?: string; report_id?: number }) {
@@ -151,12 +151,15 @@ export function LostAdmin() {
 export function PushAdmin() {
   const [f, setF] = useState({ title: '', body: '', url: '#njoftime', topic: 'all' });
   const [busy, setBusy] = useState(false), [res, setRes] = useState('');
+  const [sent, setSent] = useState<any[]>([]);
+  const loadSent = () => supabase.from('broadcasts').select('*').order('created_at', { ascending: false }).limit(30).then(({ data }) => setSent(data || []));
+  useEffect(() => { loadSent(); }, []);
   const up = (o: any) => setF(s => ({ ...s, ...o }));
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.title.trim()) return toast('Shkruaj titullin.');
     setBusy(true); setRes('');
-    try { const r = await sendPush(f.title.trim(), f.body.trim(), '/' + (f.url.startsWith('#') ? f.url : '#' + f.url.replace(/^\/?#?/, '')), f.topic === 'all' ? { type: 'all' } : { type: 'topic', topic: f.topic }); setRes(`U dërgua te ${r.sent} nga ${r.total} pajisje.`); }
+    try { const r = await sendPush(f.title.trim(), f.body.trim(), '/' + (f.url.startsWith('#') ? f.url : '#' + f.url.replace(/^\/?#?/, '')), f.topic === 'all' ? { type: 'all' } : { type: 'topic', topic: f.topic }); setRes(`U dërgua te ${r.sent} nga ${r.total} pajisje dhe u shfaq te zilja.`); up({ title: '', body: '' }); loadSent(); }
     catch { setRes('Njoftimi nuk u dërgua. Provo përsëri.'); } finally { setBusy(false); }
   };
   return <form className="fc aform" onSubmit={send} noValidate style={{ maxWidth: 640 }}>
@@ -169,5 +172,7 @@ export function PushAdmin() {
       {<div className="f"><label>Hap faqen</label><select value={f.url} onChange={e => up({ url: e.target.value })}><option value="#njoftime">Njoftime</option><option value="#ngjarje">Ngjarje</option><option value="#sondazhe">Sondazhe</option><option value="#oferta">Ofertat</option><option value="#ballina">Ballina</option></select></div>}</div>
     <p className="okm" role="status">{res}</p>
     <button className="btn b-pri" type="submit" disabled={busy}>{busy ? 'Duke dërguar…' : 'Dërgo njoftimin'}</button>
+    <h3 style={{ marginTop: 26 }}><Icon n="clock" /> Të dërguara</h3>
+    {sent.length ? <div className="plist">{sent.map(b => <article key={b.id} className="pa"><div className="pah"><span className="vb v-ok">{b.topic === 'all' ? 'Të gjithëve' : (TOPICS.find(t => t[0] === b.topic)?.[1] || b.topic)}</span><b>{b.title}</b><small>{fmtDT(b.created_at)} · {b.sent} pajisje</small></div>{b.body && <p>{b.body}</p>}<div className="pact"><button className="lnk" type="button" onClick={async () => { if (!confirm('Ta heq këtë njoftim nga zilja?')) return; await supabase.from('broadcasts').delete().eq('id', b.id); loadSent(); }}>Hiqe nga zilja</button></div></article>)}</div> : <p className="empty">Ende nuk është dërguar asnjë njoftim.</p>}
   </form>;
 }

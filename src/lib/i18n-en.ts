@@ -252,6 +252,11 @@ export const EN: Record<string, string> = {
   'Imazhe satelitore, ndërtesat në 3D dhe raportimet e qytetarëve. Prek hartën për të vendosur një pin, pastaj prek pinin për ta lajmëruar problemin aty ose për ta parë në Street View.': 'Satellite imagery, 3D buildings and citizens’ reports. Tap the map to drop a pin, then tap the pin to report a problem there or see it in Street View.',
   '✓ Pini u vendos. Prek diku tjetër për ta lëvizur.': '✓ Pin placed. Tap elsewhere to move it.', 'Prek te problemi (në tokë) për ta vendosur pinin. Lëviz me shigjetat.': 'Tap the problem (on the ground) to place the pin. Move with the arrows.',
   'Do të marrësh njoftim kur ndryshon statusi.': 'You’ll get a notification when the status changes.', 'Përdoruesit': 'Users',
+  'Nga Ferizaji për në…': 'From Ferizaj to…', 'Oraret e sotme': 'Today’s times',
+  'Zgjidh ku do të shkosh: oraret e sotme dhe biletat hapen te Gjirafa Travel, të përditësuara çdo ditë.': 'Choose where you’re going: today’s times and tickets open on Gjirafa Travel, updated daily.',
+  'Oraret e sotme nga Gjirafa Travel': 'Today’s times from Gjirafa Travel', 'Autobusët e qytetit': 'City buses', 'Njoftim nga Ferizaj Digital': 'Notice from Ferizaj Digital',
+  'Prishtinë': 'Pristina', 'Pejë': 'Peja', 'Tiranë': 'Tirana', 'Aeroporti i Tiranës': 'Tirana Airport', 'Aeroporti i Shkupit': 'Skopje Airport',
+  '1 ofertë në muaj te «Ofertat e javës»': '1 offer a month in “Offers of the week”', 'Ofertat e tua të parat te «Ofertat e javës»': 'Your offers first in “Offers of the week”',
   // gabime të përgjithshme
   'Të dhënat nuk u ngarkuan. Kontrollo internetin dhe rifresko faqen.': 'The data did not load. Check your connection and refresh the page.', 'Kopjo': 'Copy', 'Anulo': 'Cancel', 'Ndrysho': 'Edit', 'Ruaj ': 'Save',
 };

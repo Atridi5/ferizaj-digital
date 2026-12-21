@@ -27,8 +27,8 @@ export function Services() {
 }
 
 const TIERS = [
-  { k: 'Bronz', tp: 'Për bizneset e vogla që duan të jenë të dukshme.', li: ['Logo te «Partnerët tanë»', 'Listim në udhëzuesin e bizneseve', 'Lidhje drejt faqes ose Facebook-ut tënd'] },
-  { k: 'Argjend', tp: 'Për bizneset që duan klientë të rinj çdo javë.', li: ['Gjithçka nga paketa Bronz', 'Shenja «Partner» dhe vend në krye të udhëzuesit', 'Banner te faqja e ngjarjeve', '2 postime në muaj në rrjetet sociale'] },
+  { k: 'Bronz', tp: 'Për bizneset e vogla që duan të jenë të dukshme.', li: ['Logo te «Partnerët tanë»', 'Lidhje drejt faqes ose Facebook-ut tënd', '1 ofertë në muaj te «Ofertat e javës»'] },
+  { k: 'Argjend', tp: 'Për bizneset që duan klientë të rinj çdo javë.', li: ['Gjithçka nga paketa Bronz', 'Ofertat e tua të parat te «Ofertat e javës»', 'Banner te faqja e ngjarjeve', '2 postime në muaj në rrjetet sociale'] },
   { k: 'Ari', tp: 'Për markat që duan të jenë fytyra e platformës.', li: ['Gjithçka nga paketa Argjend', 'Banner kryesor në ballinë', 'Sponsor i një rubrike, p.sh. farmacia kujdestare', 'Raport mujor me shikimet dhe klikimet'], gold: true },
 ];
 

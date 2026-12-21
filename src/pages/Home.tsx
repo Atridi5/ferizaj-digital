@@ -3,7 +3,7 @@ import { useApp } from '../state';
 import { Icon } from '../components/Icon';
 import { AnnItem, EvCard, ReportCard, annSort } from '../components/cards';
 import { CONFIG } from '../lib/config';
-import { XMAS, NEW_YEAR, inFrame } from '../lib/util';
+import { inFrame } from '../lib/util';
 import { EMERGENCY } from '../lib/data';
 import { WeatherCard, PharmacyCard, TransitCard } from '../components/Widgets';
 import { PollCard } from '../components/PollCard';
@@ -65,15 +65,11 @@ const QA: [string, string, string, string][] = [
   ['lajmero', 'plus', '#e11d48', 'Lajmëro problem'],
   ['njoftime', 'mega', '#7c3aed', 'Njoftime'],
   ['ngjarje', 'cal', '#16a34a', 'Ngjarje'],
-  ['bizneset', 'shop', '#ea580c', 'Bizneset'],
-  ['sherbime', 'doc', '#0f766e', 'Shërbime'],
   ['transporti', 'dir', '#0891b2', 'Autobusët'],
-  ['oferta', 'star', '#b08d57', 'Ofertat'],
-  ['pune', 'users', '#1f2a44', 'Punë'],
+  ['sherbime', 'doc', '#0f766e', 'Shërbime'],
   ['raportimet', 'photo', '#f59e0b', 'Raportimet'],
-  ['humbura', 'search', '#c8102e', 'Të humbura'],
-  ['sondazhe', 'check', '#5b4b8a', 'Sondazhe'],
-  ['harta', 'layers', '#2563eb', 'Harta'],
+  ['harta', 'layers', '#2563eb', 'Harta 3D'],
+  ['', 'grid', '#55545a', 'Më shumë'],
 ];
 
 function Today() {
@@ -108,9 +104,8 @@ export default function Home() {
           <HeroVideo />
           <div className="vshade" />
           <div className="hin">
-            <span className="hpill">{XMAS ? `Gëzuar Vitin e Ri ${NEW_YEAR}!` : 'Portali qytetar i Ferizajt'}</span>
-            <h1 className="htitle">Ferizaj <span>Digital</span></h1>
-            <p className="lead">Qyteti yt, në një vend.</p>
+            <h1 className="sr">Ferizaj Digital</h1>
+            <p className="hlead">Qyteti yt, në një vend.</p>
             <div className="hbtns">
               <a className="btn b-white" href="#lajmero"><Icon n="plus" />Lajmëro një problem</a>
               <button className="btn glassd" type="button" onClick={() => setAssistantOpen(true)}><Icon n="spark" />Pyet asistentin</button>
@@ -121,14 +116,16 @@ export default function Home() {
 
       <div className="w sec2">
         <h2 className="sr">Shërbimet</h2>
-        <nav className="apps" aria-label="Shërbimet">{QA.map(([h, ic, c, b]) => <a key={h} className="app" href={'#' + h} style={{ ['--t' as string]: c }}><span className="ai"><Icon n={ic} /></span><span className="al">{b}</span></a>)}</nav>
+        <nav className="apps" aria-label="Shërbimet">{QA.map(([h, ic, c, b]) => h
+          ? <a key={h} className="app" href={'#' + h} style={{ ['--t' as string]: c }}><span className="ai"><Icon n={ic} /></span><span className="al">{b}</span></a>
+          : <button key="more" type="button" className="app" style={{ ['--t' as string]: c }} onClick={() => dispatchEvent(new Event('fd:menu'))}><span className="ai"><Icon n={ic} /></span><span className="al">{b}</span></button>)}</nav>
       </div>
 
       <Today />
 
       <div className="w sec2">
         <div className="sh"><h2>Njoftimet e fundit</h2><a href="#njoftime">Të gjitha<Icon n="arrow" /></a></div>
-        <div className="alist two">{anns.length ? annSort(anns).slice(0, 4).map(a => <AnnItem key={a.id} a={a} />) : <p className="empty">{loaded ? 'Ende nuk ka njoftime.' : 'Duke u ngarkuar…'}</p>}</div>
+        <div className="alist two">{anns.length ? annSort(anns).slice(0, 3).map(a => <AnnItem key={a.id} a={a} />) : <p className="empty">{loaded ? 'Ende nuk ka njoftime.' : 'Duke u ngarkuar…'}</p>}</div>
       </div>
 
       <div className="w sec2">
@@ -136,12 +133,6 @@ export default function Home() {
         <div className="hrow">{evs.length ? evs.slice(0, 3).map(e => <EvCard key={e.id} e={e} />) : <p className="empty">{loaded ? 'Ende nuk ka ngjarje të planifikuara.' : 'Duke u ngarkuar…'}</p>}</div>
       </div>
 
-      <div className="w sec2">
-        <div className="sh"><h2>Raportimet e fundit</h2><a href="#raportimet">Të gjitha<Icon n="arrow" /></a></div>
-        <div className="hrow">{reports.length ? reports.slice(0, 3).map(r => <ReportCard key={r.id} r={r} />) : <p className="empty">{loaded ? 'Ende nuk ka raportime. Bëhu i pari që lajmëron një problem.' : 'Duke u ngarkuar…'}</p>}</div>
-      </div>
-
-      <WeekPoll />
 
       <div className="w sec2" style={{ paddingBottom: 'clamp(36px,6vw,64px)' }}>
         <aside className="ad" aria-label="Reklamë e sponsorizuar">

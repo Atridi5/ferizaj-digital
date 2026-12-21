@@ -79,3 +79,11 @@ export async function userStats(id: string): Promise<Stats> {
   ]);
   return { reports, posts: a + e, comments, volunteer };
 }
+
+/** Linjat ndërqytetase: oraret e sotme dhe biletat i ofron Gjirafa Travel (hapet faqja e tyre). */
+export const GJIRAFA = 'https://travel.gjirafa.com/sq';
+export const ROUTES_GJ: [string, string][] = [
+  ['Prishtinë', 'ferizaj-to-prishtina'], ['Gjilan', 'ferizaj-to-gjilan'], ['Shtime', 'ferizaj-ne-shtime'], ['Prizren', 'ferizaj-ne-prizren'],
+  ['Pejë', 'ferizaj-to-peja'], ['Tiranë', 'ferizaj-ne-tirane'], ['Durrës', 'ferizaj-to-durres'], ['Aeroporti i Tiranës', 'ferizaj-to-tirana-airport'], ['Aeroporti i Shkupit', 'ferizaj-ne-aeroporti-shkup'],
+];
+export const gjUrl = (slug: string) => `${GJIRAFA}/bus/${slug}`;

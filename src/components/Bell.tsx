@@ -12,6 +12,15 @@ export function Bell() {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState<number>(() => store.get('fd-bell-seen', Date.now() - 3 * 864e5));
   const [reqs, setReqs] = useState<{ id: number; name: string; ts: number }[]>([]);
+  const [bc, setBc] = useState<any[]>([]);
+  /* Njoftimet e dërguara nga administratori: ngarkohen dhe vijnë live. */
+  useEffect(() => {
+    supabase.from('broadcasts').select('id,title,body,url,created_at').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString()).order('created_at', { ascending: false }).limit(20)
+      .then(({ data }) => setBc(data || []));
+    const ch = supabase.channel('bell-broadcasts').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'broadcasts' }, (p: any) => setBc(x => [p.new, ...x.filter(y => y.id !== p.new.id)]))
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'broadcasts' }, (p: any) => setBc(x => x.filter(y => y.id !== p.old.id))).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, []);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,13 +35,14 @@ export function Bell() {
   const items = useMemo<Item[]>(() => {
     const out: Item[] = [];
     const wk = Date.now() - 10 * 864e5;
+    bc.forEach(b => out.push({ id: 'b' + b.id, ic: 'bell', col: '#e11d48', t: b.title, s: b.body || 'Njoftim nga Ferizaj Digital', ts: Date.parse(b.created_at), href: (b.url || '#ballina').replace(/^\//, '') || '#ballina' }));
     annRows.forEach((a: any) => { const ts = Date.parse(a.created_at || a.starts); if (ts > wk) out.push({ id: 'a' + a.id, ic: 'mega', col: '#7c3aed', t: a.title, s: `Njoftim · ${a.category}`, ts, href: '#njoftime' }); });
     evRows.forEach((e: any) => { const ts = Date.parse(e.created_at || e.date); if (ts > wk) out.push({ id: 'e' + e.id, ic: 'cal', col: '#16a34a', t: e.title, s: `Ngjarje e re · ${e.date}${e.place ? ' · ' + e.place : ''}`, ts, href: '#ngjarje' }); });
     if (user) reports.filter(r => r.by === user.id && r.hist.length > 1).forEach(r => { const h = r.hist[r.hist.length - 1]; out.push({ id: 'r' + r.id + h.s, ic: 'check', col: h.s === 'E zgjidhur' ? '#2f9e6e' : '#d4a017', t: `${r.t}`, s: `Raportimi yt ${r.id} kaloi «${h.s}»`, ts: h.ts, href: '#raportimet' }); });
     reqs.forEach(q => out.push({ id: 'f' + q.id, ic: 'userplus', col: '#2563eb', t: `${q.name} të dërgoi kërkesë shoqërie`, s: 'Prano ose refuzo te Shokët', ts: q.ts, href: '#shoket' }));
     if (unread > 0) out.push({ id: 'm', ic: 'chat', col: '#0891b2', t: unread === 1 ? 'Ke 1 mesazh të ri' : `Ke ${unread} mesazhe të reja`, s: 'Hap mesazhet', ts: Date.now(), href: '#mesazhet' });
     return out.sort((a, b) => b.ts - a.ts).slice(0, 25);
-  }, [annRows, evRows, reports, reqs, unread, user]);
+  }, [annRows, evRows, reports, reqs, unread, user, bc]);
 
   const fresh = items.filter(i => i.ts > seen).length;
   useEffect(() => {
