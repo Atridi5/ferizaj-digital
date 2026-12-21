@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 import { startI18n } from './lib/i18n';
+import { startAnalytics } from './lib/analytics';
 
 startI18n();
+startAnalytics();
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 
